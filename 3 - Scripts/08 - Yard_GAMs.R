@@ -188,7 +188,7 @@ gam.check(yard_global_GAM_nb)
 
 # 2.43 Gratia model check
 par(mfrow = c(2,2))
-appraise(yard_global_GAM_nb) # potential problem: heteroscedasticity, I fear
+appraise(yard_global_GAM_nb)
 
 
 

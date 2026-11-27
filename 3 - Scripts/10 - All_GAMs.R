@@ -142,3 +142,7 @@ AIC_big_GAM <- AIC(yard_global_GAM_nb,
                    global_GAM, 
                    null_GAM)
 AIC_big_GAM
+
+
+AIC_bigNyard <- AIC(yard_global_GAM_nb, yard_season_area_GAM, yard_null_GAM, landscape_GAM,
+                    global_GAM, null_GAM)
