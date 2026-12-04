@@ -93,7 +93,8 @@ yard_global_GAM_nb <- gam(richness ~ season +
                          s(area_scale, by = season, k = 5) + 
                          s(tree_scale, by = season, k = 5) + 
                          s(shrub_scale, by = season, k = 5) + 
-                         s(mean_dbh_scale, by = season, k = 5),
+                         s(mean_dbh_scale, by = season, k = 5) +
+                         s(Yard.Code, bs="re"),
                        data = big_GAM_df, 
                        family = nb(),
                        method = "REML")
@@ -106,7 +107,8 @@ summary(yard_global_GAM_nb)
 # Selected scale for landscape-level: 100 m
 
 landscape_GAM <- gam(richness ~
-                       s(high_canopy_100m_scale, by = season, k = 5),
+                       s(high_canopy_100m_scale, by = season, k = 5) +
+                       s(Yard.Code, bs="re"),
                      data = big_GAM_df, 
                      family = nb(),
                      method = "REML")
@@ -119,7 +121,8 @@ global_GAM <- gam(richness ~ season +
                       s(tree_scale, by = season, k = 5) + 
                       s(shrub_scale, by = season, k = 5) + 
                       s(mean_dbh_scale, by = season, k = 5) + 
-                      s(high_canopy_100m_scale, by = season, k = 5),
+                      s(high_canopy_100m_scale, by = season, k = 5) +
+                      s(Yard.Code, bs="re"),
                     data = big_GAM_df, 
                     family = nb(),
                     method = "REML")
@@ -127,11 +130,12 @@ summary(global_GAM)
 
 
 # --- 2.4 NULL GAM --- #
-null_GAM <- gam(richness ~ 1, 
+null_GAM <- gam(richness ~ 1 +
+                  s(Yard.Code, bs="re"), 
                 data = big_GAM_df, 
                 family = nb(),
                 method = "REML")
-
+summary(null_GAM)
 
 # ============================================================================ # 
 # 3. AIC MODEL SELECTION

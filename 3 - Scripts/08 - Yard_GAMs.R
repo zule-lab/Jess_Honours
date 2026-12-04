@@ -4,7 +4,7 @@
 # ============================================================================ # 
 
 # DESCRIPTION: 
-# Creating Generalized Additive Models for yard-level habitat features and
+# Creating Generalized Additive Mixed Models for yard-level habitat features and
 # species richness across seasons.
 
 # PACKAGES USED:
@@ -21,7 +21,7 @@ library(tidyr)
 
 
 # ============================================================================ # 
-# 1. PREPARATION FOR GENERALIZED ADDITIVE MODELLING
+# 1. PREPARATION FOR GENERALIZED ADDITIVE MIXED MODELLING
 # ============================================================================ # 
 
 # --- 1.1 DATA FRAME PREPARATION --- #
@@ -39,12 +39,12 @@ library(tidyr)
 #   proportion_native: numeric
 #### NOTE: each numeric variable has a scaled version ("variable_scale")
 
-# 1.12 Prepare GAM data frame from yard_characteristics_long.csv
+# 1.12 Prepare GAMM data frame from yard_characteristics_long.csv
 
 # Load long data frame for each variable with each season's SR
 yard_characteristics_long <- read_csv("2 - Cleaned/yard_characteristics_long.csv")
 
-# Create data frame for GAM model
+# Create data frame for GAMM
 yard_GAM_df <- yard_characteristics_long %>%
   # remove correlated variables (density)
   select(-c(density)) %>%
@@ -78,7 +78,7 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 
 
 # ============================================================================ # 
-# 2. SEASON & YARD HABITAT FEATURES GAM
+# 2. YARD GAMM
 # ============================================================================ # 
 
 # --- 2.1 QUESTION & HYPOTHESIS --- #
@@ -98,14 +98,13 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 
 
 
-# --- 2.2 GAM PREPARATION --- #
+# --- 2.2 GAMM PREPARATION --- #
 
 # 2.21 Model Components
 #   Response Variable: richness
 #   Fixed Effects (Predictors): all yard habitat features (continuous), season (factor)
 #   Interactions: yard habitat features by season
-#   Random Effects: none 
-#     Because yards don't need to be random effects, and year has only 2 levels)
+#   Random Effects: yard ID 
 
 # 2.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
@@ -116,9 +115,10 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 
 
 
-# --- 2.3 GLOBAL GAM --- #
+# --- 2.3 YARD GAMM --- #
 
-# 2.31 Variables of GAM data frame and their class
+# 2.31 Variables of GAMM data frame and their class
+#   Yard.Code: factor
 #   season: factor (migration, breeding)
 #   richness: integer
 #   area_scale: numeric
@@ -130,9 +130,9 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 #   proportion_fruit_scale: numeric
 #   proportion_native_scale: numeric
 
-# 2.32 Global GAM
 
-# Poisson family
+# 2.32 Create and determine family of Yard GAMM
+# poisson family GAMM
 yard_global_GAM_poi <- gam(richness ~ season + 
                             s(area_scale, by = season, k = 5) + 
                             s(tree_scale, by = season, k = 5) + 
@@ -150,9 +150,8 @@ yard_global_GAM_nb <- gam(richness ~ season +
                          s(area_scale, by = season, k = 5) + 
                          s(tree_scale, by = season, k = 5) + 
                          s(shrub_scale, by = season, k = 5) +
-                         s(mean_dbh_scale, by = season, k = 5),
-                         #s(proportion_fruit_scale, by = season, k = 5) + 
-                         #s(proportion_native_scale, by = season, k = 5), 
+                         s(mean_dbh_scale, by = season, k = 5) +
+                         s(Yard.Code, bs="re"),
                        data = yard_GAM_df, 
                        family = nb(),
                        method = "REML")
@@ -166,7 +165,8 @@ AIC_GAM_family <- AIC(yard_global_GAM_nb, yard_global_GAM_poi)
   # SR in breeding are both 4, the mean and variance in migration are 6 and 29, 
   # suggesting overdispersion
 
-# Visualize
+
+# 2.33 Visualize Yard GAMM
 par(mfrow = c(1,1))
 vis.gam(yard_global_GAM_nb, view = c("shrub_scale","season"), theta = 1, n.grid = 50, lwd = 0.4)
 vis.gam(yard_global_GAM_nb, view = c("mean_dbh_scale","season"), theta = 60, n.grid = 50, lwd = 0.4)
@@ -174,6 +174,8 @@ par(mfrow = c(2,4))
 plot(yard_global_GAM_nb)
 
 draw(yard_global_GAM_nb)
+
+
 
 # --- 2.4 MODEL CHECKING --- #
 
@@ -193,7 +195,7 @@ appraise(yard_global_GAM_nb)
 
 
 # ============================================================================ # 
-# 3. SEASON + AREA GAM
+# 3. SEASON + AREA GAMM
 # ============================================================================ # 
 
 # --- 3.1 QUESTION & HYPOTHESIS --- #
@@ -214,13 +216,13 @@ appraise(yard_global_GAM_nb)
 
 
 
-# --- 3.2 GAM PREPARATION --- #
+# --- 3.2 GAMM PREPARATION --- #
 
 # 3.21 Model Components
 #   Response Variable: richness
 #   Fixed Effects (Predictors): area (numeric), season (factor)
 #   Interactions: area by season
-#   Random Effects: none
+#   Random Effects: yard ID
 
 # 3.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
@@ -231,16 +233,17 @@ appraise(yard_global_GAM_nb)
 
 
 
-# --- 3.3 SEASON-AREA GAM --- #
+# --- 3.3 SEASON-AREA GAMM --- #
 
-# 3.31 Variables of GAM data frame and their class
+# 3.31 Variables of GAMM data frame and their class
 #   season: factor (migration, breeding)
 #   richness: integer
 #   area_scale: numeric
 
-# 3.32 Season-Area GAM
+# 3.32 Season-Area GAMM
 yard_season_area_GAM <- gam(richness ~ season + 
-                              s(area, by = season, k = 5),
+                              s(area, by = season, k = 5) +
+                              s(Yard.Code, bs="re"),
                             data = yard_GAM_df, 
                             family = nb(),
                             method = "REML")
@@ -262,7 +265,7 @@ gam.check(yard_season_area_GAM) # problem: low p-values
 
 
 # ============================================================================ # 
-# 4. NULL GAM
+# 4. NULL GAMM
 # ============================================================================ # 
 
 # --- 4.1 QUESTION & HYPOTHESIS --- #
@@ -275,13 +278,13 @@ gam.check(yard_season_area_GAM) # problem: low p-values
 #   Prediction: Species richness in yards is the same for migration and breeding
 
 
-# --- 4.2 GAM PREPARATION --- #
+# --- 4.2 GAMM PREPARATION --- #
 
 # 4.21 Model Components
 #   Response Variable: richness
 #   Fixed Effects (Predictors): 1
 #   Interactions: none
-#   Random Effects: none
+#   Random Effects: yard ID
 
 # 4.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
@@ -290,20 +293,21 @@ gam.check(yard_season_area_GAM) # problem: low p-values
 
 
 
-# --- 4.3 NULL GAM --- #
+# --- 4.3 NULL GAMM --- #
 
-# 4.31 Variables of GAM data frame and their class
+# 4.31 Variables of GAMM data frame and their class
 #   season: factor (migration, breeding)
 #   richness: integer
+#   Yard.Code: factor
 
 # 4.32 Null GAM
-yard_null_GAM <- gam(richness ~ 1,
+yard_null_GAM <- gam(richness ~ 1 + s(Yard.Code, bs="re"),
                      data = yard_GAM_df,
                      family = nb(),
                      method = "REML")
 
 summary(yard_null_GAM)
-plot(yard_null_GAM) # not possible to plot ("apparently")
+plot(yard_null_GAM)
 
 
 
@@ -323,13 +327,13 @@ gam.check(yard_null_GAM)
 # 5. AIC MODEL SELECTION
 # ============================================================================ # 
 
-# --- 5.1 GAM SELECTION --- #
+# --- 5.1 GAMM SELECTION --- #
 
 # Model selection according to AIC
 AIC_yard_GAM <- AIC(yard_global_GAM_nb, yard_season_area_GAM, yard_null_GAM)
 AIC_yard_GAM
 
-# result: yard_global_GAM has the lowest AIC value by 15 units
+# result: yard_global_GAM has the lowest AIC value by ~14 units
 
 
 

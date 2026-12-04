@@ -24,14 +24,14 @@ library(tidyr)
 
 
 # ============================================================================ # 
-# 1. PREPARATION FOR GENERALIZED ADDITIVE MODELLING
+# 1. PREPARATION FOR GENERALIZED ADDITIVE MIXED MODELLING
 # ============================================================================ # 
 
 # --- 1.1 LANDSCAPE CHARACTERISTICS DATA FRAME PREPARATION --- #
 
 landscape_characteristics_split <- read_csv("2 - Cleaned/landscape_characteristics_split.csv")
 
-# 1.11 Create data frame for GAM model
+# 1.11 Create data frame for GAMM model
 canopy_GAM_df <- landscape_characteristics_split %>%
   # convert columns to correct class
   mutate(Yard.Code = as.factor(Yard.Code), 
@@ -63,7 +63,7 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 
 
 # ============================================================================ # 
-# 2. MIGRATION GAMS AT EACH SCALE
+# 2. MIGRATION GAMMS AT EACH SCALE
 # ============================================================================ # 
 
 # --- 2.1 QUESTION & HYPOTHESIS --- #
@@ -83,17 +83,17 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 
 
 
-# --- 2.2 GAM PREPARATION --- #
+# --- 2.2 GAMM PREPARATION --- #
 
 # 2.21 Model Components
 #   Response Variable: richness
 #   Fixed Effects (Predictors): low canopy and high canopy
 #   Interactions: none
-#   Random Effects: none 
+#   Random Effects: yard ID
 
-# I will create a GAM at each spatial scale: 25 m, 50 m, 100 m, 200 m, 400 m
+# I will create a GAMM at each spatial scale: 25 m, 50 m, 100 m, 200 m, 400 m
 
-# Variables of GAM data frame and their class
+# Variables of GAMM data frame and their class
 #   season: factor (migration, breeding)
 #   high_canopy_scaleX: integer
 #   low_canopy_scaleX: numeric
@@ -108,11 +108,12 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 
 
 
-# --- 2.3 MIGRATION GAM: 25 m SCALE --- #
+# --- 2.3 MIGRATION GAMM: 25 m SCALE --- #
 # All veg layers
 mig_25m_veg_GAM <- gam(richness ~
                          s(low_canopy_25m, k = 5) + 
-                         s(high_canopy_25m, k = 5),
+                         s(high_canopy_25m, k = 5)+ 
+                         s(Yard.Code, bs="re"),
                        data = canopy_migration_GAM_df,
                        family = nb(),
                        method = "REML")
@@ -122,7 +123,8 @@ concurvity(mig_25m_veg_GAM)
 
 # Just canopy layer
 mig_25m_canopy_GAM <- gam(richness ~ 
-                            s(high_canopy_25m, k = 5),
+                            s(high_canopy_25m, k = 5) + 
+                            s(Yard.Code, bs="re"),
                           data = canopy_migration_GAM_df,
                           family = nb(),
                           method = "REML")
@@ -136,7 +138,8 @@ concurvity(mig_25m_canopy_GAM)
 # All veg
 mig_50m_veg_GAM <- gam(richness ~
                             s(low_canopy_50m, k = 5) + 
-                            s(high_canopy_50m, k = 5),
+                            s(high_canopy_50m, k = 5)+ 
+                            s(Yard.Code, bs="re"),
                           data = canopy_migration_GAM_df, 
                           family = nb(),
                           method = "REML")
@@ -146,7 +149,8 @@ concurvity(mig_50m_veg_GAM) #highly concurve
 
 # Just canopy 
 mig_50m_canopy_GAM <- gam(richness ~
-                            s(high_canopy_50m, k = 5),
+                            s(high_canopy_50m, k = 5) + 
+                            s(Yard.Code, bs="re"),,
                           data = canopy_migration_GAM_df, 
                           family = nb(),
                           method = "REML")
@@ -160,7 +164,8 @@ concurvity(mig_50m_canopy_GAM)
 # All veg
 mig_100m_veg_GAM <- gam(richness ~
                             s(low_canopy_100m, k = 5) + 
-                            s(high_canopy_100m, k = 5),
+                            s(high_canopy_100m, k = 5) + 
+                            s(Yard.Code, bs="re"),
                           data = canopy_migration_GAM_df, 
                           family = nb(),
                           method = "REML")
@@ -170,7 +175,8 @@ concurvity(mig_100m_veg_GAM)
 
 # Just canopy
 mig_100m_canopy_GAM <- gam(richness ~
-                             s(high_canopy_100m, k = 5),
+                             s(high_canopy_100m, k = 5) + 
+                             s(Yard.Code, bs="re"),
                            data = canopy_migration_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -184,7 +190,8 @@ concurvity(mig_100m_canopy_GAM)
 # All veg
 mig_200m_veg_GAM <- gam(richness ~
                              s(low_canopy_200m, k = 5) + 
-                             s(high_canopy_200m, k = 5),
+                             s(high_canopy_200m, k = 5) + 
+                             s(Yard.Code, bs="re"),
                            data = canopy_migration_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -194,7 +201,8 @@ concurvity(mig_200m_veg_GAM) #highly concurve
 
 # Just canopy
 mig_200m_canopy_GAM <- gam(richness ~
-                             s(high_canopy_200m, k = 5),
+                             s(high_canopy_200m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_migration_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -207,7 +215,8 @@ concurvity(mig_200m_canopy_GAM)
 # All veg
 mig_400m_veg_GAM <- gam(richness ~
                              s(low_canopy_400m, k = 5) + 
-                             s(high_canopy_400m, k = 5),
+                             s(high_canopy_400m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_migration_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -217,7 +226,8 @@ concurvity(mig_400m_veg_GAM) # highly concurve
 
 # Just canopy
 mig_400m_canopy_GAM <- gam(richness ~
-                             s(high_canopy_400m, k = 5),
+                             s(high_canopy_400m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_migration_GAM_df,
                            family = nb(),
                            method = "REML")
@@ -242,6 +252,7 @@ AIC_mig_canopy_GAM <- AIC(mig_25m_canopy_GAM,
                           mig_200m_canopy_GAM, 
                           mig_400m_canopy_GAM)
 AIC_mig_canopy_GAM
+sort(AIC_mig_canopy_GAM$AIC)
 
 
 
@@ -255,7 +266,8 @@ AIC_mig_canopy_GAM
 # All veg
 bre_25m_veg_GAM <- gam(richness ~
                             s(low_canopy_25m, k = 5) + 
-                            s(high_canopy_25m, k = 5),
+                            s(high_canopy_25m, k = 5) + 
+                            s(Yard.Code, bs="re"),,
                           data = canopy_breeding_GAM_df, 
                        family = nb(),
                        method = "REML")
@@ -265,7 +277,8 @@ concurvity(bre_25m_veg_GAM)
 
 # Just high canopy
 bre_25m_canopy_GAM <- gam(richness ~
-                            s(high_canopy_25m, k = 5),
+                            s(high_canopy_25m, k = 5)+ 
+                            s(Yard.Code, bs="re"),
                           data = canopy_breeding_GAM_df, 
                           family = nb(),
                           method = "REML")
@@ -278,7 +291,8 @@ concurvity(bre_25m_canopy_GAM)
 # All veg
 bre_50m_veg_GAM <- gam(richness ~
                             s(low_canopy_50m, k = 5) + 
-                            s(high_canopy_50m, k = 5),
+                            s(high_canopy_50m, k = 5) + 
+                            s(Yard.Code, bs="re"),
                           data = canopy_breeding_GAM_df, 
                        family = nb(),
                        method = "REML")
@@ -288,7 +302,8 @@ concurvity(mig_50m_veg_GAM) #highly concurve
 
 # Just high canopy
 bre_50m_canopy_GAM <- gam(richness ~
-                            s(high_canopy_50m, k = 5),
+                            s(high_canopy_50m, k = 5) + 
+                            s(Yard.Code, bs="re"),
                           data = canopy_breeding_GAM_df, 
                           family = nb(),
                           method = "REML")
@@ -302,7 +317,8 @@ concurvity(mig_50m_canopy_GAM)
 # All veg
 bre_100m_veg_GAM <- gam(richness ~
                              s(low_canopy_100m, k = 5) + 
-                             s(high_canopy_100m, k = 5),
+                             s(high_canopy_100m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_breeding_GAM_df, 
                         family = nb(),
                         method = "REML")
@@ -312,7 +328,8 @@ concurvity(bre_100m_veg_GAM) # highly concurve
 
 # Just high canopy
 bre_100m_canopy_GAM <- gam(richness ~
-                             s(high_canopy_100m, k = 5),
+                             s(high_canopy_100m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_breeding_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -327,7 +344,8 @@ concurvity(bre_100m_canopy_GAM)
 # All veg
 bre_200m_veg_GAM <- gam(richness ~
                              s(low_canopy_200m, k = 5) + 
-                             s(high_canopy_200m, k = 5),
+                             s(high_canopy_200m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_breeding_GAM_df, 
                         family = nb(),
                         method = "REML")
@@ -337,7 +355,8 @@ concurvity(bre_200m_veg_GAM) #highly concurve
 
 # Just high canopy
 bre_200m_canopy_GAM <- gam(richness ~
-                             s(high_canopy_200m, k = 5),
+                             s(high_canopy_200m, k = 5) + 
+                             s(Yard.Code, bs="re"),
                            data = canopy_breeding_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -350,7 +369,8 @@ concurvity(bre_200m_canopy_GAM)
 # All veg
 bre_400m_veg_GAM <- gam(richness ~
                              s(low_canopy_400m, k = 5) + 
-                             s(high_canopy_400m, k = 5),
+                             s(high_canopy_400m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_breeding_GAM_df, 
                         family = nb(),
                         method = "REML")
@@ -360,7 +380,8 @@ concurvity(bre_400m_veg_GAM) # highly concurve
 
 # Just high canopy
 bre_400m_canopy_GAM <- gam(richness ~
-                             s(high_canopy_400m, k = 5),
+                             s(high_canopy_400m, k = 5)+ 
+                             s(Yard.Code, bs="re"),
                            data = canopy_breeding_GAM_df, 
                            family = nb(),
                            method = "REML")
@@ -385,6 +406,7 @@ AIC_bre_canopy_GAM <- AIC(bre_25m_canopy_GAM,
                           bre_200m_canopy_GAM, 
                           bre_400m_canopy_GAM)
 AIC_bre_canopy_GAM
+sort(AIC_bre_canopy_GAM$AIC)
 
 
 # Conclusions: no true scale of effect in breeding or migration, and results are
