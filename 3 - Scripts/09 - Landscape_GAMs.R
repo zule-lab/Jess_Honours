@@ -427,13 +427,13 @@ season <- c("migration","migration","migration","migration","migration",
 
 # Calculate ∆AIC for migration season
 AIC_mig <- AIC_mig_canopy_GAM$AIC
-deltaAIC_mig <- AIC_mig_canopy_GAM$AIC - 126.90
-deltaAIC_mig <- c(3.32,2.52,3.33,1.23,0)
+deltaAIC_mig <- AIC_mig_canopy_GAM$AIC - 126.95
+deltaAIC_mig <- c(8.74,6.58,7.41,1.27,0)
 
 # Calculate ∆AIC for breeding season
 AIC_bre <- AIC_bre_canopy_GAM$AIC
 deltaAIC_bre <- AIC_bre_canopy_GAM$AIC - 94.81
-deltaAIC_bre <- c(0,0.86,1.30,0.82,0.76)
+deltaAIC_bre <- c(0,0.88,3.00,3.25,3.08)
 
 # Stack ∆AIC values
 AIC <- c(AIC_mig, AIC_bre)
@@ -464,8 +464,21 @@ ggplot(deltaAIC_long, aes(x = scale, y = deltaAIC, group = season, color = seaso
     y = expression(Delta*AIC[c]),
     color = "Season"
   ) +
-  theme_bw()
+  theme_bw()+
+  theme(
+    legend.title = element_text(size = 18),
+    legend.text  = element_text(size = 16),
+    axis.title   = element_text(size = 17),
+    axis.text    = element_text(size = 15),
+    legend.position = "bottom"
+  )
 
+
+
+
+
+
+# Graphs that were not used
 
 # Plotting AIC values across scales
 ggplot(deltaAIC_long, aes(x = scale, y = AIC, group = season, color = season)) +
