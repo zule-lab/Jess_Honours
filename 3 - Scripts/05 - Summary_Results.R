@@ -163,7 +163,7 @@ sdSR_yard_bre25 / sqrt(22) #SE (n = 22 yards)
 sdSR_yard(SR_long, season="breed_total") #SD
 sdSR_yard_bre / sqrt(22) #SE (n = 22 yards)
 
-remove()
+
 
 # --- 1.5 RANGE OF SPECIES RICHNESS IN YARDS --- #
 
@@ -337,14 +337,15 @@ yard_characteristics <- read_csv("2 - Cleaned/yard_characteristics.csv")
 yard_features <- yard_characteristics %>% 
   select(area,shrub,tree,density,mean_dbh,proportion_fruit,proportion_native)
 
-# Calculate n, mean, SD, and range for yard features and create new data frame
+# Calculate n, mean, SD, SE, and range for yard features and create new data frame
 summary_yard_features <- as.data.frame( # return data frame, not matrix
   rbind( # count non-NA observations for n, and remove NA observations for each variable+
     n    = colSums(!is.na(yard_features)), # count number of valid observations
     mean = apply(yard_features, 2, function(x) mean(x, na.rm = TRUE)), 
     sd   = apply(yard_features, 2, function(x) sd(x, na.rm = TRUE)), 
+    se   = apply(yard_features, 2, function(x) sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x)))),
     min  = apply(yard_features, 2, function(x) min(x, na.rm = TRUE)), 
-    max  = apply(yard_features, 2, function(x) max(x, na.rm = TRUE)) 
+    max  = apply(yard_features, 2, function(x) max(x, na.rm = TRUE))
   )
 )
 
