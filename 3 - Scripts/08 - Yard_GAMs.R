@@ -17,6 +17,7 @@ library(mgcv)
 library(gratia)
 library(patchwork)
 library(tidyr)
+library(DHARMa)
 
 
 
@@ -182,7 +183,6 @@ draw(yard_global_GAM_nb)
 # 2.41 Concurvity testing
 global_concurvity <- concurvity(yard_global_GAM_nb) # all below 0.8
 global_concurvity
-# almost concurvity with mean DBH - be careful!
 
 # 2.42 Gam.check
 par(mfrow = c(2,2))
@@ -377,21 +377,30 @@ smooth_plot_df <- function(model, var, data, n = 200) {
     }
   }
   
-  # generate new predictions from the GAM
+  # Include Yard.Code in prediction dataframe
+  newdat$Yard.Code <- factor(
+    levels(data$Yard.Code)[1],
+    levels = levels(data$Yard.Code)
+  )
+  
+  # generate new predictions from the GAMM on link scale, excluding random effects
   pr <- predict(
     model,
     newdata = newdat,
-    type = "response", # predictions on original response scale
-    se.fit = TRUE
+    type = "link",
+    se.fit = TRUE,
+    exclude = "s(Yard.Code)" # exclude random effects from prediction
   )
   
-  # add predictions and confidence intervals
-  newdat$fit <- pr$fit
-  newdat$se  <- pr$se.fit
-  newdat$lwr <- newdat$fit - 1.96 * newdat$se
-  newdat$upr <- newdat$fit + 1.96 * newdat$se
+  # calculate predictions and confidence intervals on link scale,
+  # then transform back to response scale
+  newdat$fit <- model$family$linkinv(pr$fit)
   
-  newdat # contains plotting frame
+  newdat$lwr <- model$family$linkinv(pr$fit - 1.96 * pr$se.fit)
+  
+  newdat$upr <- model$family$linkinv(pr$fit + 1.96 * pr$se.fit)
+  
+  newdat
 }
 
 

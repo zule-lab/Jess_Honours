@@ -34,7 +34,10 @@ yard_GAM_df_filtered <- yard_GAM_df %>%
   mutate(mean_dbh = na_if(mean_dbh, 106)) %>%
   mutate(across(c(mean_dbh_scale), ~ ifelse(. > 4, NA, .)))
 
+# Make sure variables are in correct class
 
+yard_GAM_df_filtered$season <- as.factor(yard_GAM_df_filtered$season)
+yard_GAM_df_filtered$Yard.Code <- as.factor(yard_GAM_df_filtered$Yard.Code)
 # ============================================================================ # 
 # 2. RERUN YARD GAM
 # ============================================================================ # 
@@ -43,9 +46,8 @@ yard_global_GAM_nb_filtered <- gam(richness ~ season +
                             s(area_scale, by = season, k = 5) + 
                             s(tree_scale, by = season, k = 5) + 
                             s(shrub_scale, by = season, k = 5) +
-                            s(mean_dbh_scale, by = season, k = 5),
-                          #s(proportion_fruit_scale, by = season, k = 5) + 
-                          #s(proportion_native_scale, by = season, k = 5), 
+                            s(mean_dbh_scale, by = season, k = 5) +
+                            s(Yard.Code, bs="re"),
                           data = yard_GAM_df_filtered, 
                           family = nb(),
                           method = "REML")
@@ -57,8 +59,7 @@ draw(yard_global_GAM_nb_filtered)
 # --- 2.2 MODEL CHECKING --- #
 
 # 2.21 Concurvity testing
-concurvity(yard_global_GAM_nb_filtered) # all below 0.8
-# much less concurvity than other model!
+concurvity(yard_global_GAM_nb_filtered)
 
 # 2.22 Gam.check
 par(mfrow = c(2,2))
@@ -66,7 +67,7 @@ gam.check(yard_global_GAM_nb_filtered)
 
 # 2.23 Gratia model check
 par(mfrow = c(2,2))
-appraise(yard_global_GAM_nb_filtered) # potential problem: heteroscedasticity, I fear
+appraise(yard_global_GAM_nb_filtered)
 
 
 
@@ -109,21 +110,30 @@ smooth_plot_df <- function(model, var, data, n = 200) {
     }
   }
   
-  # generate new predictions from the GAM
+  # Include Yard.Code in prediction dataframe
+  newdat$Yard.Code <- factor(
+    levels(data$Yard.Code)[1],
+    levels = levels(data$Yard.Code)
+  )
+  
+  # generate new predictions from the GAMM on link scale, excluding random effects
   pr <- predict(
     model,
     newdata = newdat,
-    type = "response", # predictions on original response scale
-    se.fit = TRUE
+    type = "link",
+    se.fit = TRUE,
+    exclude = "s(Yard.Code)" # exclude random effects from prediction
   )
   
-  # add predictions and confidence intervals
-  newdat$fit <- pr$fit
-  newdat$se  <- pr$se.fit
-  newdat$lwr <- newdat$fit - 1.96 * newdat$se
-  newdat$upr <- newdat$fit + 1.96 * newdat$se
+  # calculate predictions and confidence intervals on link scale,
+  # then transform back to response scale
+  newdat$fit <- model$family$linkinv(pr$fit)
   
-  newdat # contains plotting frame
+  newdat$lwr <- model$family$linkinv(pr$fit - 1.96 * pr$se.fit)
+  
+  newdat$upr <- model$family$linkinv(pr$fit + 1.96 * pr$se.fit)
+  
+  newdat
 }
 
 
@@ -301,7 +311,7 @@ gam_dbh_plot <- df_dbh %>%
                  shape = season),
              inherit.aes = FALSE,
              alpha = 0.75,
-             size = 1.0,
+             size = 2.0,
              position = position_jitter(width = 0.05, height = 0)) +
   
   # Add p-value annotations
@@ -320,7 +330,7 @@ gam_dbh_plot <- df_dbh %>%
     ),
     inherit.aes = FALSE,
     show.legend = FALSE,
-    size = 4
+    size = 6
   ) +
   
   # Colours and shapes
@@ -350,10 +360,10 @@ gam_dbh_plot <- df_dbh %>%
   
   theme_bw() +
   theme(
-    legend.title = element_text(size = 14),
-    legend.text  = element_text(size = 12),
-    axis.title   = element_text(size = 13),
-    axis.text    = element_text(size = 11),
+    legend.title = element_text(size = 18),
+    legend.text  = element_text(size = 16),
+    axis.title   = element_text(size = 17),
+    axis.text    = element_text(size = 15),
     legend.position = "bottom"
   )
 
