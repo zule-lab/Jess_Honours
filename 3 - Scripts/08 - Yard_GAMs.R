@@ -14,10 +14,11 @@ library(stringr)
 library(ggplot2)
 library(itsadug)
 library(mgcv)
-library(gratia)
+#library(gratia)
 library(patchwork)
 library(tidyr)
 library(DHARMa)
+library(mgcViz)
 
 
 
@@ -27,7 +28,7 @@ library(DHARMa)
 
 # --- 1.1 DATA FRAME PREPARATION --- #
 
-# 1.11 All possible variables for GAM data frame and their desired class
+# 1.11 All possible variables for GAMM data frame and their desired class
 #   Yard.Code: factor (22 yards)
 #   year: factor (2024, 2025)
 #   season: factor (migration, breeding)
@@ -86,16 +87,12 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 
 # 2.11 Research Question
 # a. How does species richness in yards differ by season, AND 
-# b. how do yard-level habitat features affect species richness differently by season?
+# b. how do yard-level habitat features affect species richness by season?
 
-# 2.12 Hypothesis & Predictions
-# Birds use yards (and green spaces) differently during migration than during 
-# the breeding season, thus: 
-#   a. Species richness in yards differs between migration and breeding
-#         Because of presence of migratory birds in yards during migration
-#   b. Different yard habitat features are important for species richness in 
-#      different seasons
-#         Because birds use yard habitat features differently between seasons
+# 2.12 Predictions
+# We predicted seasonal variation in the influence of local habitat features on 
+# avian species richness as a result of different ecological drivers during these 
+# two periods of the life cycle (i.e., resting and refuelling versus nesting). 
 
 
 
@@ -103,23 +100,29 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 
 # 2.21 Model Components
 #   Response Variable: richness
-#   Fixed Effects (Predictors): all yard habitat features (continuous), season (factor)
+#   Fixed Effects (Predictors): yard area, trees, shrubs, mean_DBH, season (factor)
 #   Interactions: yard habitat features by season
-#   Random Effects: yard ID 
+#   Random Effects: Yard.Code
+
+# Removed variables due to very low variation: 
+#   proportion_fruit_scale: numeric
+#   proportion_native_scale: numeric
+# We deemed these variables as not worth modelling as they would be non-informative
+# given that yards had very little variation i 
 
 # 2.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
 #   Factor-smooth interaction = "by" variable smooth
-#     Because: entirely different smooth function for each level of 'season'
+#     because: entirely different smooth function for each level of 'season'
 #   k = 5 
-#     Because: k cannot be more than 21, so this is just a first guess
+#     because: k cannot be more than 21, so this is just a first guess
 
 
 
 # --- 2.3 YARD GAMM --- #
 
 # 2.31 Variables of GAMM data frame and their class
-#   Yard.Code: factor
+#   Yard.Code: factor (22 yards)
 #   season: factor (migration, breeding)
 #   richness: integer
 #   area_scale: numeric
@@ -132,15 +135,16 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 #   proportion_native_scale: numeric
 
 
-# 2.32 Create and determine family of Yard GAMM
+# 2.32 Create and determine teh appropriate family of Yard GAMM
 # poisson family GAMM
 yard_global_GAM_poi <- gam(richness ~ season + 
                             s(area_scale, by = season, k = 5) + 
                             s(tree_scale, by = season, k = 5) + 
                             s(shrub_scale, by = season, k = 5) + 
-                            s(mean_dbh_scale, by = season, k = 5),
-                            #s(proportion_fruit_scale, by = season, k = 5) + 
-                            #s(proportion_native_scale, by = season, k = 5), 
+                            s(mean_dbh_scale, by = season, k = 5) +
+                           #s(proportion_fruit_scale, by = season, k = 5) + 
+                           #s(proportion_native_scale, by = season, k = 5) +  
+                            s(Yard.Code, bs="re"), 
                           data = yard_GAM_df, 
                           family = poisson(link = "log"),
                           method = "REML")
@@ -152,46 +156,76 @@ yard_global_GAM_nb <- gam(richness ~ season +
                          s(tree_scale, by = season, k = 5) + 
                          s(shrub_scale, by = season, k = 5) +
                          s(mean_dbh_scale, by = season, k = 5) +
+                        #s(proportion_fruit_scale, by = season, k = 5) + 
+                        #s(proportion_native_scale, by = season, k = 5) +  
                          s(Yard.Code, bs="re"),
                        data = yard_GAM_df, 
                        family = nb(),
                        method = "REML")
 summary(yard_global_GAM_nb)
-yard_global_GAM_nb$family$getTheta(TRUE) # check for overdispersion
-# theta = 5.481552
 
-# AIC test: is Poisson or Negative Binomial family better fit?
+# AIC test: is Poisson or negative binomial family better fit?
 AIC_GAM_family <- AIC(yard_global_GAM_nb, yard_global_GAM_poi)
   # Conclusion: negative binomial has slightly lower AIC, AND although my mean and variance
   # SR in breeding are both 4, the mean and variance in migration are 6 and 29, 
   # suggesting overdispersion
 
 
-# 2.33 Visualize Yard GAMM
-par(mfrow = c(1,1))
-vis.gam(yard_global_GAM_nb, view = c("shrub_scale","season"), theta = 1, n.grid = 50, lwd = 0.4)
-vis.gam(yard_global_GAM_nb, view = c("mean_dbh_scale","season"), theta = 60, n.grid = 50, lwd = 0.4)
-par(mfrow = c(2,4))
-plot(yard_global_GAM_nb)
-
+# 2.33 Visualize Yard GAMM with negative binomial family
 draw(yard_global_GAM_nb)
 
 
 
-# --- 2.4 MODEL CHECKING --- #
+# --- 2.4 CONCURVITY --- #
 
-# 2.41 Concurvity testing
-global_concurvity <- concurvity(yard_global_GAM_nb) # all below 0.8
-global_concurvity
+# 2.41 Pairwise concurvity testing (observed concurvity needs to be below 0.8)
+yard_concurvity <- concurvity(yard_global_GAM_nb, full=FALSE) # full = FALSE is pairwise concurvity
+yard_concurvity$observed
 
 # 2.42 Gam.check
 par(mfrow = c(2,2))
 gam.check(yard_global_GAM_nb)
 
-# 2.43 Gratia model check
-par(mfrow = c(2,2))
-appraise(yard_global_GAM_nb)
 
+# --- 2.5 MODEL TESTING WITH DHARMA --- #
+
+# 2.51 Generate simulated residuals
+sim_yard_GAM <- simulateResiduals(
+  fittedModel = yard_global_GAM_nb,
+  n = 1000)
+plot(sim_yard_GAM) # plot diagnostic results
+
+
+# 2.52 Run statistical diagnostic tests
+testUniformity(sim_yard_GAM) # test residual uniformity
+testDispersion(sim_yard_GAM) # test overdispersion / underdispersion
+testOutliers(sim_yard_GAM) # test for outliers
+testZeroInflation(sim_yard_GAM) # test for zero inflation
+
+
+# 2.53 Check residuals against your predictors
+# extract the observations actually used by the model
+model_data <- model.frame(yard_global_GAM_nb) 
+# residuals against fitted values
+plotResiduals(sim_yard_GAM, form = fitted(yard_global_GAM_nb))
+# residuals against habitat variables
+plotResiduals(sim_yard_GAM, form = model_data$area_scale)
+plotResiduals(sim_yard_GAM, form = model_data$tree_scale)
+plotResiduals(sim_yard_GAM, form = model_data$shrub_scale)
+plotResiduals(sim_yard_GAM, form = model_data$mean_dbh_scale)
+# residuals by season
+plotResiduals(sim_yard_GAM, form = model_data$season)
+
+
+# 2.54 Test for differences in residual distribution between seasons
+testCategorical(sim_yard_GAM, catPred = model_data$season)
+
+
+# 2.55 Check for patterns among your yards
+sim_yard_grouped <- recalculateResiduals( # calculate residuals grouped by yard
+  sim_yard_GAM,
+  group = model_data$Yard.Code)
+plot(sim_yard_grouped) # visualize grouped residuals
 
 
 # ============================================================================ # 
@@ -202,17 +236,12 @@ appraise(yard_global_GAM_nb)
 
 # 3.11 Research Question
 # a. How does species richness in yards differ by season, AND 
-# b. how does area affect species richness differently by season?
+# b. how does area affect species richness by season?
 
 # 3.12 Hypothesis & Predictions
-# Birds use yards (and green spaces) differently during migration than during 
-# the breeding season, thus: 
-# Bird species richness is largely driven by season and area where:
-#   a. Species richness in yards differs between migration and breeding
-#         Because of presence of migratory birds in yards during migration
-#   b. Area is differently important for species richness across seasons
-#         Theory of species-area relationships
-#         ***NOTE: I actually don't know why area should interact with season
+# Season and area have the strongest effect on species richness given the 
+# increased diversity of birds during migration and the species-area relationship 
+# observed in urban green spaces.
 
 
 
@@ -222,14 +251,14 @@ appraise(yard_global_GAM_nb)
 #   Response Variable: richness
 #   Fixed Effects (Predictors): area (numeric), season (factor)
 #   Interactions: area by season
-#   Random Effects: yard ID
+#   Random Effects: Yard.Code (factor)
 
 # 3.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
 #   Factor-smooth interaction = "by" variable smooth
-#     Because: entirely different smooth function for each level of 'season'
+#     because: entirely different smooth function for each level of 'season'
 #   k = 5 
-#     Because: k cannot be more than 21, so this is just a first guess
+#     because: k cannot be more than 21, so this is just a first guess
 
 
 
@@ -250,8 +279,7 @@ yard_season_area_GAM <- gam(richness ~ season +
 
 summary(yard_season_area_GAM)
 
-par(mfrow = c(1,2))
-plot(yard_season_area_GAM) 
+# Visualize GAMM
 draw(yard_season_area_GAM)
 
 
@@ -262,8 +290,6 @@ par(mfrow = c(2,2))
 gam.check(yard_season_area_GAM) # problem: low p-values
 
 
-
-
 # ============================================================================ # 
 # 4. NULL GAMM
 # ============================================================================ # 
@@ -271,10 +297,10 @@ gam.check(yard_season_area_GAM) # problem: low p-values
 # --- 4.1 QUESTION & HYPOTHESIS --- #
 
 # 4.11 Research Question
-# Null
+# Is bird species richness in yards driven my chance alone?
 
 # 4.12 Hypothesis & Predictions
-# Bird species richness in yards is driven by random chance
+# Bird species richness in yards is driven by chance
 #   Prediction: Species richness in yards is the same for migration and breeding
 
 
@@ -284,12 +310,12 @@ gam.check(yard_season_area_GAM) # problem: low p-values
 #   Response Variable: richness
 #   Fixed Effects (Predictors): 1
 #   Interactions: none
-#   Random Effects: yard ID
+#   Random Effects: Yard.Code
 
 # 4.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
 #   k = 5 
-#     Because: k cannot be more than 21, so this is just a first guess
+#     because: k cannot be more than 21, so this is just a first guess
 
 
 
@@ -307,7 +333,7 @@ yard_null_GAM <- gam(richness ~ 1 + s(Yard.Code, bs="re"),
                      method = "REML")
 
 summary(yard_null_GAM)
-plot(yard_null_GAM)
+draw(yard_null_GAM)
 
 
 
@@ -340,7 +366,7 @@ AIC_yard_GAM
 
 
 # ============================================================================ # 
-# 6. PLOTTING OUTPUT OF TOP MODEL
+# 6. FIGURE 2
 # ============================================================================ # 
 
 # --- 6.1 CREATE DATAFRAME TO PREDICT FROM --- #
@@ -431,9 +457,115 @@ season_cols <- c(
 
 
 
-# --- 6.2 PREDICT FROM GAM & VISUALIZE --- #
+# --- 6.2 PREDICT FROM GAM & VISUALIZE WITH DATA POINTS--- #
 
-# 6.21 With rug plot to show original data
+# 6.22 With data points to show original data
+
+# Create a multi-panel figure showing seasonal smooth effects for predictors
+yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function once for each variable
+  
+  var <- vars[i] # the ith variable
+  
+  # generate prediction data frame for variable
+  df <- smooth_plot_df(
+    model = yard_global_GAM_nb,
+    var   = var,
+    data  = yard_GAM_df
+  )
+  
+  # create small annotation df for p-values
+  p_annot <- data.frame(
+    season = levels(df$season),
+    smooth_pvals = sapply(levels(df$season), function(s) {
+      term <- paste0("s(", var, "_scale):season", s)
+      smooth_pvals[term]
+    })
+  )
+  p_annot$y <- max(df$upr, na.rm = TRUE) * 1.0 # position of text above curve
+  p_annot$x <- quantile(df[[var]], probs = seq(0.15, 0.79, length.out = nrow(p_annot))) # position of text staggered
+  
+  # build the ggplot multi-panel figure
+  df %>%
+    ggplot(aes(x = .data[[var]], y = fit, # var is a string, not a col name
+               colour = season, fill = season)) +
+    
+    geom_line(linewidth = 1.1) + # smooth lines, coloured by season
+    
+    geom_ribbon(aes(ymin = lwr, ymax = upr), # confidence ribbons by season
+                alpha = 0.25, colour = NA) + # colour=NA removes borders
+    
+    geom_point(data = yard_GAM_df, # add data points from original data
+               aes(x = .data[[var]], y = richness, 
+                   colour = season,
+                   shape = season),
+               inherit.aes = FALSE,
+               alpha = 0.75,
+               size = 1.0,
+               position = position_jitter(width = 0.05, height = 0)) +
+    
+    # colour by season
+    scale_colour_manual(values = season_cols, name = "Season") +
+    scale_fill_manual(values = season_cols, name = "Season") +
+    scale_shape_manual(values = c(breeding = 16, migration = 17), name = "Season") +
+    
+    # add shapes to legend
+    guides(
+      fill = "none",
+      colour = guide_legend(
+        override.aes = list(
+          fill = NA,          # removes the box
+          alpha = 1,          # removes transparency from ribbon
+          shape = c(16, 17),  # forces circle + triangle
+          size = 3)
+      )
+    ) +
+    
+    # add p value stars to plot
+    geom_text(data = p_annot,
+              aes(x = x, 
+                  y = y,
+                  colour=season,
+                  label = 
+                    case_when(
+                      smooth_pvals < 0.001 ~ paste0("p < 0.001"),
+                      smooth_pvals < 0.01  ~ paste0("p < 0.01 "),
+                      smooth_pvals < 0.05  ~ paste0("p < 0.05"),
+                      TRUE ~ "")
+              ),
+              inherit.aes = FALSE,
+              show.legend = FALSE,
+              size=3.
+    ) +
+    
+    labs( # label axes
+      x = xlabels[i],
+      y = "Predicted species richness"
+      #title = paste("Effect of", var, "by season")
+    ) +
+    theme_bw() +
+    theme(
+      legend.title = element_text(size = 14),
+      legend.text  = element_text(size = 12),
+      axis.title = element_text(size = 13),
+      axis.text  = element_text(size = 11)
+      #legend.position = "top",
+      #plot.title = element_text(face = "bold")
+    )
+})
+
+# Plot multi-panel figure of SR ~ yard habitat feature variables by season
+gam_fig_predictive_points <- wrap_plots(yard_GAM_figs_points, ncol = 2) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+gam_fig_predictive_points
+
+
+
+# ============================================================================ # 
+# 7. OTHER TYPES OF VISUALIZATION
+# ============================================================================ # 
+
+
+# 7.21 With rug plot to show original data
 
 # Create a multi-panel figure showing seasonal smooth effects for predictors
 yard_GAM_figs_rug <- lapply(seq_along(vars), function(i) { # run function once for each variable
@@ -510,108 +642,6 @@ yard_GAM_figs_rug <- lapply(seq_along(vars), function(i) { # run function once f
 gam_fig_predictive_rug <- wrap_plots(yard_GAM_figs_rug, ncol = 2) +
   plot_layout(guides = "collect") & theme(legend.position = "top")
 gam_fig_predictive_rug
-
-
-
-# 6.22 With data points to show original data
-
-# Create a multi-panel figure showing seasonal smooth effects for predictors
-yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function once for each variable
-  
-  var <- vars[i] # the ith variable
-  
-  # generate prediction data frame for variable
-  df <- smooth_plot_df(
-    model = yard_global_GAM_nb,
-    var   = var,
-    data  = yard_GAM_df
-  )
-  
-  # create small annotation df for p-values
-  p_annot <- data.frame(
-    season = levels(df$season),
-    smooth_pvals = sapply(levels(df$season), function(s) {
-      term <- paste0("s(", var, "_scale):season", s)
-      smooth_pvals[term]
-    })
-  )
-  p_annot$y <- max(df$upr, na.rm = TRUE) * 1.0 # position of text above curve
-  p_annot$x <- quantile(df[[var]], probs = seq(0.15, 0.79, length.out = nrow(p_annot))) # position of text staggered
-  
-  # build the ggplot multi-panel figure
-  df %>%
-    ggplot(aes(x = .data[[var]], y = fit, # var is a string, not a col name
-               colour = season, fill = season)) +
-    
-    geom_line(linewidth = 1.1) + # smooth lines, coloured by season
-    
-    geom_ribbon(aes(ymin = lwr, ymax = upr), # confidence ribbons by season
-                alpha = 0.25, colour = NA) + # colour=NA removes borders
-    
-    geom_point(data = yard_GAM_df, # add data points from original data
-               aes(x = .data[[var]], y = richness, 
-                   colour = season,
-                   shape = season),
-               inherit.aes = FALSE,
-               alpha = 0.75,
-               size = 1.0,
-               position = position_jitter(width = 0.05, height = 0)) +
-    
-    # colour by season
-    scale_colour_manual(values = season_cols, name = "Season") +
-    scale_fill_manual(values = season_cols, name = "Season") +
-    scale_shape_manual(values = c(breeding = 16, migration = 17), name = "Season") +
-    
-    # add shapes to legend
-    guides(
-      fill = "none",
-      colour = guide_legend(
-        override.aes = list(
-          fill = NA,          # removes the box
-          alpha = 1,          # removes transparency from ribbon
-          shape = c(16, 17),  # forces circle + triangle
-          size = 3)
-      )
-    ) +
-
-    # add p value stars to plot
-    geom_text(data = p_annot,
-              aes(x = x, 
-                  y = y,
-                  colour=season,
-                  label = 
-                    case_when(
-                      smooth_pvals < 0.001 ~ paste0("p < 0.001"),
-                      smooth_pvals < 0.01  ~ paste0("p < 0.01 "),
-                      smooth_pvals < 0.05  ~ paste0("p < 0.05"),
-                      TRUE ~ "")
-              ),
-              inherit.aes = FALSE,
-              show.legend = FALSE,
-              size=3.
-    ) +
-    
-    labs( # label axes
-      x = xlabels[i],
-      y = "Predicted species richness"
-      #title = paste("Effect of", var, "by season")
-    ) +
-    theme_bw() +
-    theme(
-      legend.title = element_text(size = 14),
-      legend.text  = element_text(size = 12),
-      axis.title = element_text(size = 13),
-      axis.text  = element_text(size = 11)
-      #legend.position = "top",
-      #plot.title = element_text(face = "bold")
-    )
-})
-
-# Plot multi-panel figure of SR ~ yard habitat feature variables by season
-gam_fig_predictive_points <- wrap_plots(yard_GAM_figs_points, ncol = 2) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-gam_fig_predictive_points
-
 
 
 
