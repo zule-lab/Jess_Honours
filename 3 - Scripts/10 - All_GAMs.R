@@ -31,26 +31,33 @@ library(patchwork)
 # Selected scale for landscape-level: 100 m
 
 landscape_characteristics <- read_csv("2 - Cleaned/landscape_characteristics.csv")
+yard_GAM_df <- read_csv("2 - Cleaned/yard_GAM_df.csv")
 
 # Creating big data frame with yard-level and landscape-level data
 big_GAM_df <- landscape_characteristics %>%
   # select relevant variables
-  select(Yard.Code, high_canopy_100m) %>%
+  select(Yard.Code, 
+         high_canopy_25m,
+         high_canopy_50m,
+         high_canopy_100m,
+         high_canopy_200m,
+         high_canopy_400m) %>%
   # convert columns to correct class
   mutate(Yard.Code = as.factor(Yard.Code),
-         high_canopy_100m = as.numeric(high_canopy_100m)) %>%
+         high_canopy_25m = as.numeric(high_canopy_100m),
+         high_canopy_50m = as.numeric(high_canopy_100m),
+         high_canopy_100m = as.numeric(high_canopy_100m),
+         high_canopy_200m = as.numeric(high_canopy_100m),
+         high_canopy_400m = as.numeric(high_canopy_100m)) %>%
   # scale all continuous variables between 2 and -2
   mutate_if(is.numeric, .funs = list(scale = ~as.numeric(scale(.x)))) %>%
-  # rename column
-  rename(high_canopy_100m_scale = scale) %>%
   # join to scaled yard characteristics df
   right_join(yard_GAM_df, by = c("Yard.Code" = "Yard.Code"))
 
 
 
-
 # ============================================================================ # 
-# 2. GENERALIZED ADDITIVE MODELLING
+# 2. GENERALIZED ADDITIVE MIXED MODELLING
 # ============================================================================ # 
 
 # --- 2.1 QUESTION & HYPOTHESIS --- #
@@ -172,8 +179,6 @@ plot(sim_global_grouped) # visualize grouped residuals
 
 
 
-
-
 # --- 2.4 NULL GAMM --- #
 null_GAM <- gam(richness ~ 1 +
                   s(Yard.Code, bs="re"), 
@@ -184,7 +189,7 @@ summary(null_GAM)
 
 # ============================================================================ # 
 # 3. AIC MODEL SELECTION
-# ============================================================================ # \
+# ============================================================================ #
 
 AIC_big_GAM <- AIC(yard_global_GAM_nb, 
                    landscape_GAM, 
