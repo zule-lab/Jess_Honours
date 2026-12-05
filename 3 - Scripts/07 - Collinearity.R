@@ -14,7 +14,7 @@ library(corrplot)
 
 
 # ============================================================================ # 
-# 1. YARD HABITAT FEATURES  
+# 1. YARD HABITAT FEATURES CORRELATION MATRIX (FIGURE S1)
 # ============================================================================ # 
 
 # --- 1.1 CORRELATION MATRIX --- #
@@ -34,14 +34,39 @@ yard_features_only <- select(yard_characteristics,
 cor_matrix_yard <- cor(yard_features_only) # numerical correlation matrix
 cor_matrix_yard
 # visual correlation matrix
-corrplot(cor_matrix_yard,
+corplot_yard <- corrplot(cor_matrix_yard,
          method = "color", 
-         type = "lower",        # Show only upper triangle
+         #type = "lower",        # Show only upper triangle
          addCoef.col = "black", # Color of the correlation numbers
          number.cex = 0.8,      # Text size of the numbers
          tl.col = "black")
-
+class(corplot_yard)
 # Conclusions: remove vegetation density due to high correlation with trees and shrubs
+
+# 1.13 Save correlation matrix
+tiff(
+  filename = "FigS1.tiff",
+  width = 100,
+  height = 84,
+  units = "mm",
+  res = 600,
+  compression = "lzw"
+)
+
+corrplot(
+  cor_matrix_yard,
+  method = "color",
+  addCoef.col = "black",
+  number.cex = 0.5,
+  tl.col = "black",
+  tl.cex = 0.5,
+  cl.cex = 0.5,
+)
+
+dev.off()
+graphics.off()
+
+
 
 
 

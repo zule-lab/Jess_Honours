@@ -556,9 +556,11 @@ FigS2 <- ggplot(deltaAIC_long, aes(x = scale, y = delta_AICc,
 FigS2
 
 # --- 5.3 EXPORT FIGURE S2 --- #
+# tiff
 ggsave(
   "FigS2.tiff",
   plot = FigS2,
+  path = "4 - Outputs",
   width = 84,
   height = 90,
   units = "mm",
@@ -566,13 +568,17 @@ ggsave(
   compression = "lzw"
 )
 
-tiff(
-  "preview.tiff",
+# png
+ggsave(
+  filename = "FigS2.png",
+  plot = FigS2,
+  path = "4 - Outputs",
   width = 84,
-  height = 120,
+  height = 90,
   units = "mm",
-  res = 600,
-  compression = "lzw"
+  dpi = 600
 )
-print(FigS2)
-dev.off()
+
+
+
+

@@ -416,7 +416,7 @@ compare_GAMMs(yard_models)
 
 # --- 6.1 CREATE DATAFRAME TO PREDICT FROM --- #
 
-# Create a function to create a smooth plot from the GAM model from unscaled data
+# 6.11 Function to create a smooth plot from the GAM model from unscaled data
 
 smooth_plot_df <- function(model, var, data, n = 200) {
   
@@ -475,6 +475,8 @@ smooth_plot_df <- function(model, var, data, n = 200) {
 }
 
 
+# 6.12 Extract data for plot
+
 # Summary data for global GAM
 gam_summ <- summary(yard_global_GAM_nb)
 
@@ -504,7 +506,7 @@ season_cols <- c(
 
 # --- 6.2 PREDICT FROM GAM & VISUALIZE WITH DATA POINTS--- #
 
-# 6.22 With data points to show original data
+# 6.21 Four Panel figure for each yard habitat feature
 
 # Create a multi-panel figure showing seasonal smooth effects for predictors
 yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function once for each variable
@@ -589,10 +591,10 @@ yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function onc
     ) +
     theme_bw() +
     theme(
-      legend.title = element_text(size = 14),
+      legend.title = element_text(size = 13),
       legend.text  = element_text(size = 12),
       axis.title = element_text(size = 13),
-      axis.text  = element_text(size = 11)
+      axis.text  = element_text(size = 12)
       #legend.position = "top",
       #plot.title = element_text(face = "bold")
     )
@@ -604,9 +606,37 @@ gam_fig_predictive_points <- wrap_plots(yard_GAM_figs_points, ncol = 2) +
 gam_fig_predictive_points
 
 
+# 6.22 Save Figure 2
+# tiff
+ggsave(
+  "Fig2.tiff",
+  plot = gam_fig_predictive_points,
+  path = "4 - Outputs",
+  width = 174,
+  height = 160,
+  units = "mm",
+  dpi = 600,
+  compression = "lzw"
+)
+
+# png
+ggsave(
+  filename = "Fig2.png",
+  plot = gam_fig_predictive_points,
+  path = "4 - Outputs",
+  width = 174,
+  height = 160,
+  units = "mm",
+  dpi = 600
+)
+
+
+
+
+
 
 # ============================================================================ # 
-# 7. OTHER TYPES OF VISUALIZATION
+# 7. OTHER TYPES OF VISUALIZATION (NOT IN MANUSCRIPT)
 # ============================================================================ # 
 
 

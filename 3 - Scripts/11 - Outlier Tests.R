@@ -69,7 +69,7 @@ gam.check(yard_global_GAM_nb_filtered)
 
 
 # ============================================================================ # 
-# 3. RE-VISUALIZE YARD GAM
+# 3. FIGURE S3
 # ============================================================================ # 
 
 # --- 3.1 CREATE DATAFRAME TO PREDICT FROM --- #
@@ -296,7 +296,7 @@ gam_dbh_plot <- df_dbh %>%
   ggplot(aes(x = mean_dbh, y = fit,
              colour = season, fill = season)) +
   
-  geom_line(linewidth = 1.1) +
+  geom_line(linewidth = 0.75) +
   
   geom_ribbon(aes(ymin = lwr, ymax = upr),
               alpha = 0.25, colour = NA) +
@@ -307,7 +307,7 @@ gam_dbh_plot <- df_dbh %>%
                  shape = season),
              inherit.aes = FALSE,
              alpha = 0.75,
-             size = 2.0,
+             size = 0.75,
              position = position_jitter(width = 0.05, height = 0)) +
   
   # Add p-value annotations
@@ -326,7 +326,7 @@ gam_dbh_plot <- df_dbh %>%
     ),
     inherit.aes = FALSE,
     show.legend = FALSE,
-    size = 6
+    size = 2.75
   ) +
   
   # Colours and shapes
@@ -356,17 +356,37 @@ gam_dbh_plot <- df_dbh %>%
   
   theme_bw() +
   theme(
-    legend.title = element_text(size = 18),
-    legend.text  = element_text(size = 16),
-    axis.title   = element_text(size = 17),
-    axis.text    = element_text(size = 15),
+    legend.title = element_text(size = 11),
+    legend.text  = element_text(size = 10),
+    axis.title   = element_text(size = 11),
+    axis.text    = element_text(size = 10),
     legend.position = "bottom"
   )
 
 # Display plot
 gam_dbh_plot
 
+# --- 3.3 EXPORTING MEAN DBH PLOT --- #
+# tiff
+ggsave(
+  "FigS3.tiff",
+  plot = gam_dbh_plot,
+  width = 84,
+  height = 84,
+  units = "mm",
+  dpi = 600,
+  compression = "lzw"
+)
 
-
+# png
+ggsave(
+  filename = "FigS3.png",
+  plot = gam_dbh_plot,
+  path = "4 - Outputs",
+  width = 84,
+  height = 84,
+  units = "mm",
+  dpi = 600
+)
 
 
