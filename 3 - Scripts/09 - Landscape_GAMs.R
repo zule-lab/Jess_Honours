@@ -481,92 +481,98 @@ compare_GAMMs <- function(models) {
 # --- 5.2 MIGRATION MODEL SELECTION DATA FRAME --- # 
 # Create a list of candidate models
 mig_models <- list(
-  m25 = mig_25m_canopy_GAM,
-  m50 = mig_50m_canopy_GAM,
-  m100 = mig_100m_canopy_GAM,
-  m200 = mig_200m_canopy_GAM,
-  m400 = mig_400m_canopy_GAM
+  "25" = mig_25m_canopy_GAM,
+  "50" = mig_50m_canopy_GAM,
+  "100" = mig_100m_canopy_GAM,
+  "200" = mig_200m_canopy_GAM,
+  "400" = mig_400m_canopy_GAM
 )
 
-compare_GAMMs(mig_models)
+mig_AICc <- compare_GAMMs(mig_models)
 
 
 # --- 5.3 BREEDING MODEL SELECTION DATA FRAME --- # 
 # Create a list of candidate models
 bre_models <- list(
-  b25 = bre_25m_canopy_GAM,
-  b50 = bre_50m_canopy_GAM,
-  b100 = bre_100m_canopy_GAM,
-  b200 = bre_200m_canopy_GAM,
-  b400 = bre_400m_canopy_GAM
+  "25" = bre_25m_canopy_GAM,
+  "50" = bre_50m_canopy_GAM,
+  "100" = bre_100m_canopy_GAM,
+  "200" = bre_200m_canopy_GAM,
+  "400" = bre_400m_canopy_GAM
 )
 
-compare_GAMMs(bre_models)
+bre_AICc <- compare_GAMMs(bre_models)
 
 
 
 
 
 # ============================================================================ # 
-# 5. FIGURE S3
+# 5. FIGURE S2
 # ============================================================================ # 
 
-# --- 5.1 BUILD LONG ∆AIC DATA FRAME --- #
+# --- 5.1 COMBINE INTO 1 ∆AIC DATA FRAME --- #
 
-# Define spatial scales and seasons (repeated due to long data frame that we're buiding)
-scale <- c(25, 50, 100, 200, 400, 25, 50, 100, 200, 400)
-scale <- as.factor(scale)
-season <- c("migration","migration","migration","migration","migration", 
-            "breeding","breeding","breeding","breeding","breeding")
-
-# Calculate ∆AIC for migration season
-AIC_mig <- AIC_mig_canopy_GAM$AIC
-deltaAIC_mig <- AIC_mig_canopy_GAM$AIC - 126.95
-deltaAIC_mig <- c(8.74,6.58,7.41,1.27,0)
-
-# Calculate ∆AIC for breeding season
-AIC_bre <- AIC_bre_canopy_GAM$AIC
-deltaAIC_bre <- AIC_bre_canopy_GAM$AIC - 94.81
-deltaAIC_bre <- c(0,0.88,3.00,3.25,3.08)
-
-# Stack ∆AIC values
-AIC <- c(AIC_mig, AIC_bre)
-deltaAIC <- c(deltaAIC_mig, deltaAIC_bre)
-
-# Bind all data together to build long data frame
-deltaAIC_long <- data.frame(season, scale, AIC, deltaAIC)
-deltaAIC_long_mig <- deltaAIC_long[deltaAIC_long$season == "migration",]
-deltaAIC_long_bre <- deltaAIC_long[deltaAIC_long$season == "breeding",]
+# Combine into one dataframe
+deltaAIC_long <- bind_rows(
+  mutate(mig_AICc, season = "migration"),
+  mutate(bre_AICc, season = "breeding")
+) %>%
+  mutate(
+    scale = factor(
+      as.numeric(sub("m", "", Model)),
+      levels = c(25, 50, 100, 200, 400)
+    )
+  )
 
 
-# --- 5.2 PLOT AIC VALUES  --- #
+# --- 5.2 PLOT DELTA AICc VALUES --- #
+
+# Define seasons
 season_cols <- c(
   migration = "#62B751",
   breeding = "#FF4A79")
 
-
-# Plotting ∆AIC values across scales
-ggplot(deltaAIC_long, aes(x = scale, y = deltaAIC, group = season, color = season)) +
+# Plot figure S2
+FigS2 <- ggplot(deltaAIC_long, aes(x = scale, y = delta_AICc,
+                          group = season, color = season)) +
   geom_line(linewidth = 1) +
   geom_point(size = 2) +
   geom_hline(yintercept = 2, linetype = "dashed") +
-  scale_color_manual(values = c(
-    "breeding" = "#FF4A79",
-    "migration" = "#62B751")) +
+  scale_color_manual(values = season_cols) +
   labs(
     x = "Spatial scale (m)",
     y = expression(Delta*AIC[c]),
     color = "Season"
   ) +
-  theme_bw()+
+  theme_bw() +
   theme(
-    legend.title = element_text(size = 18),
-    legend.text  = element_text(size = 16),
-    axis.title   = element_text(size = 17),
-    axis.text    = element_text(size = 15),
+    legend.title = element_text(size = 13),
+    legend.text = element_text(size = 12),
+    axis.title = element_text(size = 12),
+    axis.text = element_text(size = 12),
     legend.position = "bottom"
   )
+FigS2
 
+# --- 5.3 EXPORT FIGURE S2 --- #
+ggsave(
+  "FigS2.tiff",
+  plot = FigS2,
+  width = 84,
+  height = 90,
+  units = "mm",
+  dpi = 600,
+  compression = "lzw"
+)
 
-
-
+tiff(
+  "preview.tiff",
+  width = 84,
+  height = 120,
+  units = "mm",
+  res = 600,
+  compression = "lzw"
+)
+print(FigS2)
+dev.off()
