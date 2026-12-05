@@ -348,22 +348,66 @@ gam.check(yard_null_GAM)
 
 
 
-
-
 # ============================================================================ # 
 # 5. AIC MODEL SELECTION
 # ============================================================================ # 
 
-# --- 5.1 GAMM SELECTION --- #
+# --- 5.1 CREATE AICc DF FUNCTION --- # 
+# Function to create an AICc model comparison table
 
-# Model selection according to AIC
-AIC_yard_GAM <- AICc(yard_global_GAM_nb, yard_season_area_GAM, yard_null_GAM)
-AIC_yard_GAM
+compare_GAMMs <- function(models) {
+  
+  library(MuMIn)
+  
+  # Calculate AICc
+  AICc_values <- sapply(models, MuMIn::AICc)
+  
+  # Calculate delta AICc
+  delta_AICc <- AICc_values - min(AICc_values)
+  
+  # Calculate AICc weights
+  AICc_weights <- MuMIn::Weights(AICc_values)
+  
+  # Calculate negative log-likelihood
+  negLL <- sapply(models, function(m) {
+    -as.numeric(logLik(m))
+  })
+  
+  # Create comparison table
+  comparison_table <- data.frame(
+    Model = names(models),
+    n = sapply(models, nobs),
+    K = sapply(models, function(m) attr(logLik(m), "df")),
+    logLik = sapply(models, function(m) as.numeric(logLik(m))),
+    negLL = negLL,
+    AICc = AICc_values,
+    delta_AICc = delta_AICc,
+    AICc_weight = AICc_weights
+  )
+  
+  # Sort by AICc (lowest to highest)
+  comparison_table <- comparison_table[
+    order(comparison_table$AICc),
+  ]
+  
+  # Reset row names
+  rownames(comparison_table) <- NULL
+  
+  return(comparison_table)
+}
 
+
+# --- 5.2 YARD MODEL SELECTION DATA FRAME --- # 
+# Create a list of candidate models
+yard_models <- list(
+  Yard = yard_global_GAM_nb,
+  Area = yard_season_area_GAM,
+  Null = yard_null_GAM
+)
+
+# Use function to compare GAMMs
+compare_GAMMs(yard_models)
 # result: yard_global_GAM has the lowest AIC value by ~14 units
-
-
-
 
 
 # ============================================================================ # 

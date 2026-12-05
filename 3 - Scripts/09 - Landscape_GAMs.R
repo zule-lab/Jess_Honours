@@ -250,7 +250,7 @@ concurvity(mig_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 
-# --- 2.8 AIC MODEL SELECTION --- #
+# --- 2.8 QUICK AICc MODEL SELECTION --- #
 AIC_mig_veg_GAM <- AICc(mig_25m_veg_GAM, 
                        mig_50m_veg_GAM, 
                        mig_100m_veg_GAM, 
@@ -267,6 +267,7 @@ AIC_mig_canopy_GAM <- AICc(mig_25m_canopy_GAM,
 AIC_mig_canopy_GAM
 sort(AIC_mig_canopy_GAM$AIC)
 # Results: scale of affect at 200 and 400 m in migration
+
 
 
 
@@ -404,7 +405,7 @@ concurvity(bre_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 
-# --- 3.8 AIC MODEL SELECTION --- #
+# --- 3.8 QUICK AICc MODEL SELECTION --- #
 
 AIC_bre_veg_GAM <- AICc(bre_25m_veg_GAM, 
                        bre_50m_veg_GAM, 
@@ -427,10 +428,90 @@ sort(AIC_bre_canopy_GAM$AIC)
 
 
 # ============================================================================ # 
-# 4. FIGURE S3
+# 4. AICc MODEL SELECTION DATAFRAMES BY SEASON
 # ============================================================================ # 
 
-# --- 4.1 BUILD LONG ∆AIC DATA FRAME --- #
+# --- 5.1 CREATE AICc DF FUNCTION --- # 
+
+# Function to create an AICc model comparison table
+
+compare_GAMMs <- function(models) {
+  
+  library(MuMIn)
+  
+  # Calculate AICc
+  AICc_values <- sapply(models, MuMIn::AICc)
+  
+  # Calculate delta AICc
+  delta_AICc <- AICc_values - min(AICc_values)
+  
+  # Calculate AICc weights
+  AICc_weights <- MuMIn::Weights(AICc_values)
+  
+  # Calculate negative log-likelihood
+  negLL <- sapply(models, function(m) {
+    -as.numeric(logLik(m))
+  })
+  
+  # Create comparison table
+  comparison_table <- data.frame(
+    Model = names(models),
+    n = sapply(models, nobs),
+    K = sapply(models, function(m) attr(logLik(m), "df")),
+    logLik = sapply(models, function(m) as.numeric(logLik(m))),
+    negLL = negLL,
+    AICc = AICc_values,
+    delta_AICc = delta_AICc,
+    AICc_weight = AICc_weights
+  )
+  
+  # Sort by AICc (lowest to highest)
+  comparison_table <- comparison_table[
+    order(comparison_table$AICc),
+  ]
+  
+  # Reset row names
+  rownames(comparison_table) <- NULL
+  
+  return(comparison_table)
+}
+
+
+
+# --- 5.2 MIGRATION MODEL SELECTION DATA FRAME --- # 
+# Create a list of candidate models
+mig_models <- list(
+  m25 = mig_25m_canopy_GAM,
+  m50 = mig_50m_canopy_GAM,
+  m100 = mig_100m_canopy_GAM,
+  m200 = mig_200m_canopy_GAM,
+  m400 = mig_400m_canopy_GAM
+)
+
+compare_GAMMs(mig_models)
+
+
+# --- 5.3 BREEDING MODEL SELECTION DATA FRAME --- # 
+# Create a list of candidate models
+bre_models <- list(
+  b25 = bre_25m_canopy_GAM,
+  b50 = bre_50m_canopy_GAM,
+  b100 = bre_100m_canopy_GAM,
+  b200 = bre_200m_canopy_GAM,
+  b400 = bre_400m_canopy_GAM
+)
+
+compare_GAMMs(bre_models)
+
+
+
+
+
+# ============================================================================ # 
+# 5. FIGURE S3
+# ============================================================================ # 
+
+# --- 5.1 BUILD LONG ∆AIC DATA FRAME --- #
 
 # Define spatial scales and seasons (repeated due to long data frame that we're buiding)
 scale <- c(25, 50, 100, 200, 400, 25, 50, 100, 200, 400)
@@ -458,7 +539,7 @@ deltaAIC_long_mig <- deltaAIC_long[deltaAIC_long$season == "migration",]
 deltaAIC_long_bre <- deltaAIC_long[deltaAIC_long$season == "breeding",]
 
 
-# --- 4.2 PLOT AIC VALUES  --- #
+# --- 5.2 PLOT AIC VALUES  --- #
 season_cols <- c(
   migration = "#62B751",
   breeding = "#FF4A79")

@@ -192,10 +192,60 @@ summary(null_GAM)
 # 3. AIC MODEL SELECTION
 # ============================================================================ #
 
-AIC_big_GAM <- AICc(yard_global_GAM_nb, 
-                   landscape_GAM, 
-                   global_GAM, 
-                   null_GAM)
-AIC_big_GAM
+# --- 3.1 CREATE AICc DF FUNCTION --- # 
+# Function to create an AICc model comparison table
+compare_GAMMs <- function(models) {
+  
+  library(MuMIn)
+  
+  # Calculate AICc
+  AICc_values <- sapply(models, MuMIn::AICc)
+  
+  # Calculate delta AICc
+  delta_AICc <- AICc_values - min(AICc_values)
+  
+  # Calculate AICc weights
+  AICc_weights <- MuMIn::Weights(AICc_values)
+  
+  # Calculate negative log-likelihood
+  negLL <- sapply(models, function(m) {
+    -as.numeric(logLik(m))
+  })
+  
+  # Create comparison table
+  comparison_table <- data.frame(
+    Model = names(models),
+    n = sapply(models, nobs),
+    K = sapply(models, function(m) attr(logLik(m), "df")),
+    logLik = sapply(models, function(m) as.numeric(logLik(m))),
+    negLL = negLL,
+    AICc = AICc_values,
+    delta_AICc = delta_AICc,
+    AICc_weight = AICc_weights
+  )
+  
+  # Sort by AICc (lowest to highest)
+  comparison_table <- comparison_table[
+    order(comparison_table$AICc),
+  ]
+  
+  # Reset row names
+  rownames(comparison_table) <- NULL
+  
+  return(comparison_table)
+}
+
+
+# --- 5.2 MIGRATION MODEL SELECTION DATA FRAME --- # 
+# Create a list of candidate models
+big_models <- list(
+  global = global_GAM,
+  yard = yard_global_GAM_nb,
+  landscape = landscape_GAM,
+  null = null_GAM
+)
+
+compare_GAMMs(big_models)
+
 
 

@@ -232,20 +232,94 @@ summary(global_GAM_400)
 # 4. AIC MODEL SELECTION
 # ============================================================================ # 
 
-# --- 4.1 25 m --- #
-AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_25, global_GAM_25)
+# --- 4.1 CREATE AICc DF FUNCTION --- # 
+# Function to create an AICc model comparison table
+compare_GAMMs <- function(models) {
+  
+  library(MuMIn)
+  
+  # Calculate AICc
+  AICc_values <- sapply(models, MuMIn::AICc)
+  
+  # Calculate delta AICc
+  delta_AICc <- AICc_values - min(AICc_values)
+  
+  # Calculate AICc weights
+  AICc_weights <- MuMIn::Weights(AICc_values)
+  
+  # Calculate negative log-likelihood
+  negLL <- sapply(models, function(m) {
+    -as.numeric(logLik(m))
+  })
+  
+  # Create comparison table
+  comparison_table <- data.frame(
+    Model = names(models),
+    n = sapply(models, nobs),
+    K = sapply(models, function(m) attr(logLik(m), "df")),
+    logLik = sapply(models, function(m) as.numeric(logLik(m))),
+    negLL = negLL,
+    AICc = AICc_values,
+    delta_AICc = delta_AICc,
+    AICc_weight = AICc_weights
+  )
+  
+  # Sort by AICc (lowest to highest)
+  comparison_table <- comparison_table[
+    order(comparison_table$AICc),
+  ]
+  
+  # Reset row names
+  rownames(comparison_table) <- NULL
+  
+  return(comparison_table)
+}
 
-# --- 4.2 50 m --- #
-AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_50, global_GAM_50)
+# --- 4.2 25 m --- #
+GAM25 <- list(
+  global = global_GAM_25,
+  yard = yard_global_GAM_nb,
+  landscape = landscape_GAM_25,
+  null = null_GAM
+)
+compare_GAMMs(GAM25)
 
-# --- 4.3 100 m --- #
-AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_100, global_GAM_100)
+# --- 4.3 50 m --- #
+GAM50 <- list(
+  global = global_GAM_50,
+  yard = yard_global_GAM_nb,
+  landscape = landscape_GAM_50,
+  null = null_GAM
+)
+compare_GAMMs(GAM50)
 
-# --- 4.4 200 m --- #
-AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_200, global_GAM_200)
 
-# --- 4.5 400 m --- #
-AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_400, global_GAM_400)
+# --- 4.4 100 m --- #
+GAM100 <- list(
+  global = global_GAM_100,
+  yard = yard_global_GAM_nb,
+  landscape = landscape_GAM_100,
+  null = null_GAM
+)
+compare_GAMMs(GAM100)
+
+# --- 4.5 200 m --- #
+GAM200 <- list(
+  global = global_GAM_200,
+  yard = yard_global_GAM_nb,
+  landscape = landscape_GAM_200,
+  null = null_GAM
+)
+compare_GAMMs(GAM200)
+
+# --- 4.6 400 m --- #
+GAM400 <- list(
+  global = global_GAM_400,
+  yard = yard_global_GAM_nb,
+  landscape = landscape_GAM_400,
+  null = null_GAM
+)
+compare_GAMMs(GAM400)
 
 # Results: yard model is the best model in all situations 
         # and somehow the AIC values are exactly the same every time for all models??
