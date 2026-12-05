@@ -4,7 +4,7 @@
 # ============================================================================ # 
 
 # DESCRIPTION: 
-# Creating Generalized Additive Models of SR as a function of landscape-level 
+# Creating Generalized Additive Mixed Models of SR as a function of landscape-level 
 # canopy cover and yard-level habitat features across seasons to determine the 
 # best model and scale for predicting avian species richness.
 
@@ -23,7 +23,7 @@ library(patchwork)
 
 
 # ============================================================================ # 
-# 1. PREPARATION FOR GENERALIZED ADDITIVE MODELLING
+# 1. PREPARATION FOR GENERALIZED ADDITIVE MIXED MODELLING
 # ============================================================================ # 
 
 # --- 1.1 YARD & LANDSCAPE COMBINED DATA FRAME --- #
@@ -56,38 +56,39 @@ big_GAM_df <- landscape_characteristics %>%
 # --- 2.1 QUESTION & HYPOTHESIS --- #
 
 # 2.11 Research Question
-# a. Are yard-level, landscape-level, or a combination of both better predictors of SR?
+# a. Are local yard-level, landscape-level, or a combination of both better 
+# predictors of SR?
 
 # 2.12 Hypothesis & Predictions
 #   a. Species richness in yards differs between migration and breeding
-#         Because of presence of migratory birds in yards during migration
+#         because of presence of migratory birds in yards during migration
 #   b. Different yard habitat features are important for species richness in 
 #      different seasons
-#         Because birds use yard habitat features differently between seasons
+#         because birds use yard habitat features differently between seasons
 
 
 
-# --- 2.2 GAM PREPARATION --- #
+# --- 2.2 GAMM PREPARATION --- #
 
 # 2.21 Model Components
 #   Response Variable: richness
 #   Fixed Effects (Predictors): all yard habitat features (continuous), season (factor)
 #   Interactions: yard habitat features by season
-#   Random Effects: none 
-#     Because yards don't need to be random effects, and year has only 2 levels)
+#   Random Effects: Yard.Code 
+#     because multiple observations were taken from each yard
 
 # 2.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
 #   Factor-smooth interaction = "by" variable smooth
-#     Because: entirely different smooth function for each level of 'season'
+#     because: entirely different smooth function for each level of 'season'
 #   k = 5 
-#     Because: k cannot be more than 21, so this is just a first guess
+#     because: k cannot be more than 21, so this is just a first guess
 
 
 
 
 
-# --- 2.1 YARD HABITAT FEATURE GAM --- #
+# --- 2.1 YARD HABITAT FEATURE GAMM --- #
 
 yard_global_GAM_nb <- gam(richness ~ season + 
                          s(area_scale, by = season, k = 5) + 
@@ -103,7 +104,7 @@ summary(yard_global_GAM_nb)
 
 
 
-# --- 2.2 LANDSCAPE HABITAT FEATURE GAM --- #
+# --- 2.2 LANDSCAPE HABITAT FEATURE GAMM --- #
 # Selected scale for landscape-level: 100 m
 
 landscape_GAM <- gam(richness ~
@@ -115,7 +116,7 @@ landscape_GAM <- gam(richness ~
 summary(landscape_GAM)
 
 
-# --- 2.3 COMBINED HABITAT FEATURE GAM --- #
+# --- 2.3 COMBINED HABITAT FEATURE GAMM --- #
 global_GAM <- gam(richness ~ season + 
                       s(area_scale, by = season, k = 5) + 
                       s(tree_scale, by = season, k = 5) + 
@@ -129,7 +130,51 @@ global_GAM <- gam(richness ~ season +
 summary(global_GAM)            
 
 
-# --- 2.4 NULL GAM --- #
+# MODEL TESTING WITH DHARMA
+
+# 2.31 Generate simulated residuals
+sim_global_GAM <- simulateResiduals(
+  fittedModel = global_GAM,
+  n = 1000)
+plot(sim_global_GAM) # plot diagnostic results
+
+
+# 2.32 Run statistical diagnostic tests
+testUniformity(sim_global_GAM) # test residual uniformity
+testDispersion(sim_global_GAM) # test overdispersion / underdispersion
+testOutliers(sim_global_GAM) # test for outliers
+testZeroInflation(sim_global_GAM) # test for zero inflation
+
+
+# 2.33 Check residuals against your predictors
+# extract the observations actually used by the model
+model_data_global <- model.frame(global_GAM) 
+# residuals against fitted values
+plotResiduals(sim_global_GAM, form = fitted(global_GAM))
+# residuals against habitat variables
+plotResiduals(sim_global_GAM, form = model_data_global$area_scale)
+plotResiduals(sim_global_GAM, form = model_data_global$tree_scale)
+plotResiduals(sim_global_GAM, form = model_data_global$shrub_scale)
+plotResiduals(sim_global_GAM, form = model_data_global$mean_dbh_scale) #flagged, but n.s. overall
+# residuals by season
+plotResiduals(sim_global_GAM, form = model_data_global$season)
+
+
+# 2.34 Test for differences in residual distribution between seasons
+testCategorical(sim_global_GAM, catPred = model_data_global$season)
+
+
+# 2.35 Check for patterns among your yards
+sim_global_grouped <- recalculateResiduals( # calculate residuals grouped by yard
+  sim_global_GAM,
+  group = model_data_global$Yard.Code)
+plot(sim_global_grouped) # visualize grouped residuals
+
+
+
+
+
+# --- 2.4 NULL GAMM --- #
 null_GAM <- gam(richness ~ 1 +
                   s(Yard.Code, bs="re"), 
                 data = big_GAM_df, 
@@ -148,5 +193,3 @@ AIC_big_GAM <- AIC(yard_global_GAM_nb,
 AIC_big_GAM
 
 
-AIC_bigNyard <- AIC(yard_global_GAM_nb, yard_season_area_GAM, yard_null_GAM, landscape_GAM,
-                    global_GAM, null_GAM)

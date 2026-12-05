@@ -205,26 +205,26 @@ testZeroInflation(sim_yard_GAM) # test for zero inflation
 
 # 2.53 Check residuals against your predictors
 # extract the observations actually used by the model
-model_data <- model.frame(yard_global_GAM_nb) 
+model_data_yard <- model.frame(yard_global_GAM_nb) 
 # residuals against fitted values
 plotResiduals(sim_yard_GAM, form = fitted(yard_global_GAM_nb))
 # residuals against habitat variables
-plotResiduals(sim_yard_GAM, form = model_data$area_scale)
-plotResiduals(sim_yard_GAM, form = model_data$tree_scale)
-plotResiduals(sim_yard_GAM, form = model_data$shrub_scale)
-plotResiduals(sim_yard_GAM, form = model_data$mean_dbh_scale)
+plotResiduals(sim_yard_GAM, form = model_data_yard$area_scale)
+plotResiduals(sim_yard_GAM, form = model_data_yard$tree_scale)
+plotResiduals(sim_yard_GAM, form = model_data_yard$shrub_scale)
+plotResiduals(sim_yard_GAM, form = model_data_yard$mean_dbh_scale)
 # residuals by season
-plotResiduals(sim_yard_GAM, form = model_data$season)
+plotResiduals(sim_yard_GAM, form = model_data_yard$season)
 
 
 # 2.54 Test for differences in residual distribution between seasons
-testCategorical(sim_yard_GAM, catPred = model_data$season)
+testCategorical(sim_yard_GAM, catPred = model_data_yard$season)
 
 
 # 2.55 Check for patterns among your yards
 sim_yard_grouped <- recalculateResiduals( # calculate residuals grouped by yard
   sim_yard_GAM,
-  group = model_data$Yard.Code)
+  group = model_data_yard$Yard.Code)
 plot(sim_yard_grouped) # visualize grouped residuals
 
 
