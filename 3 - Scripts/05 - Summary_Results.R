@@ -417,8 +417,6 @@ mean(yard_trees_verified$Native == "no", na.rm = TRUE)
 # Import data
 landscape_characteristics <- read_csv("2 - Cleaned/landscape_characteristics.csv")
 
-?read_csv()
-
 # Select only relevant columns from yard_characteristics
 only_landscape_characteristics <- landscape_characteristics %>% 
   select(-Yard.Code, -SR_total, -SR_mig, -SR_mig_2024, -SR_mig_2025, -SR_breed, -SR_breed_2024, -SR_breed_2025)
@@ -429,6 +427,7 @@ summary_landscape_features <- as.data.frame( # return data frame, not matrix
     n    = colSums(!is.na(only_landscape_characteristics)), # count number of valid observations
     mean = apply(only_landscape_characteristics, 2, function(x) mean(x, na.rm = TRUE)), 
     sd   = apply(only_landscape_characteristics, 2, function(x) sd(x, na.rm = TRUE)), 
+    se   = apply(only_landscape_characteristics, 2, function(x) sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x)))),
     min  = apply(only_landscape_characteristics, 2, function(x) min(x, na.rm = TRUE)), 
     max  = apply(only_landscape_characteristics, 2, function(x) max(x, na.rm = TRUE)) 
   )
