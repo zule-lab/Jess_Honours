@@ -72,11 +72,11 @@ big_GAM_df <- landscape_characteristics %>%
          high_canopy_400m) %>%
   # convert columns to correct class
   mutate(Yard.Code = as.factor(Yard.Code),
-         high_canopy_25m = as.numeric(high_canopy_100m),
-         high_canopy_50m = as.numeric(high_canopy_100m),
+         high_canopy_25m = as.numeric(high_canopy_25m),
+         high_canopy_50m = as.numeric(high_canopy_50m),
          high_canopy_100m = as.numeric(high_canopy_100m),
-         high_canopy_200m = as.numeric(high_canopy_100m),
-         high_canopy_400m = as.numeric(high_canopy_100m)) %>%
+         high_canopy_200m = as.numeric(high_canopy_200m),
+         high_canopy_400m = as.numeric(high_canopy_400m)) %>%
   # scale all continuous variables between 2 and -2
   mutate_if(is.numeric, .funs = list(scale = ~as.numeric(scale(.x)))) %>%
   # join to scaled yard characteristics df
@@ -324,8 +324,16 @@ compare_GAMMs(GAM400)
 # Results: yard model is the best model in all situations 
         # and somehow the AIC values are exactly the same every time for all models??
 
-
-
+# --- LANDSCAPE --- #
+GAMLand <- list(
+  s25 = landscape_GAM_25,
+   s100 = landscape_GAM_100, 
+   s200 = landscape_GAM_200, 
+   s50 = landscape_GAM_50, 
+   s400 = landscape_GAM_400
+  )
+compare_GAMMs(GAMLand)
+# Conclusion: 400m model is best (though not by much)
 
 AIC(landscape_GAM_25, landscape_GAM_100, landscape_GAM_200, landscape_GAM_50, landscape_GAM_400)
 # How is it possible that they all have the exact same AIC (374.7154)

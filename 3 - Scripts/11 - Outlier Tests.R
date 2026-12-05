@@ -35,9 +35,9 @@ yard_GAM_df_filtered <- yard_GAM_df %>%
   mutate(across(c(mean_dbh_scale), ~ ifelse(. > 4, NA, .)))
 
 # Make sure variables are in correct class
-
 yard_GAM_df_filtered$season <- as.factor(yard_GAM_df_filtered$season)
 yard_GAM_df_filtered$Yard.Code <- as.factor(yard_GAM_df_filtered$Yard.Code)
+
 # ============================================================================ # 
 # 2. RERUN YARD GAM
 # ============================================================================ # 

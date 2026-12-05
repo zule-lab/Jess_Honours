@@ -18,6 +18,8 @@ library(itsadug)
 library(mgcv)
 library(gratia)
 library(patchwork)
+library(DHARMa)
+library(mgcViz)
 library(MuMIn)
 
 
@@ -45,11 +47,11 @@ big_GAM_df <- landscape_characteristics %>%
          high_canopy_400m) %>%
   # convert columns to correct class
   mutate(Yard.Code = as.factor(Yard.Code),
-         high_canopy_25m = as.numeric(high_canopy_100m),
-         high_canopy_50m = as.numeric(high_canopy_100m),
+         high_canopy_25m = as.numeric(high_canopy_25m),
+         high_canopy_50m = as.numeric(high_canopy_50m),
          high_canopy_100m = as.numeric(high_canopy_100m),
-         high_canopy_200m = as.numeric(high_canopy_100m),
-         high_canopy_400m = as.numeric(high_canopy_100m)) %>%
+         high_canopy_200m = as.numeric(high_canopy_200m),
+         high_canopy_400m = as.numeric(high_canopy_400m)) %>%
   # scale all continuous variables between 2 and -2
   mutate_if(is.numeric, .funs = list(scale = ~as.numeric(scale(.x)))) %>%
   # join to scaled yard characteristics df
@@ -116,15 +118,62 @@ summary(yard_global_GAM_nb)
 # Selected scale for landscape-level: 100 m
 
 landscape_GAM <- gam(richness ~
-                       s(high_canopy_100m_scale, by = season, k = 5) +
+                       s(high_canopy_400m_scale, by = season, k = 5) +
                        s(Yard.Code, bs="re"),
                      data = big_GAM_df, 
                      family = nb(),
                      method = "REML")
-summary(landscape_GAM)
+summary(landscape_GAM) # Selected scale for landscape-level: 100 m
+
+# 2.21 Pairwise concurvity testing (observed concurvity needs to be below 0.8)
+landscape_concurvity <- concurvity(landscape_GAM, full=FALSE) # full = FALSE is pairwise concurvity
+landscape_concurvity$observed
+
+# 2.22 Gam.check
+par(mfrow = c(2,2))
+gam.check(landscape_GAM)
 
 
-# --- 2.3 COMBINED HABITAT FEATURE GAMM --- #
+# MODEL TESTING WITH DHARMa
+
+# 2.23 Generate simulated residuals
+sim_landscape_GAM <- simulateResiduals(
+  fittedModel = landscape_GAM,
+  n = 1000)
+plot(sim_landscape_GAM)
+
+# 2.24 Run statistical diagnostic tests
+par(mfrow = c(2,2))
+testUniformity(sim_landscape_GAM) # test residual uniformity
+testDispersion(sim_landscape_GAM) # test overdispersion / underdispersion
+testOutliers(sim_landscape_GAM) # test for outliers
+testZeroInflation(sim_landscape_GAM) # test for zero inflation
+
+# 2.25 Check residuals against your predictors
+# extract the observations actually used by the model
+model_data_landscape <- model.frame(landscape_GAM) 
+# residuals against fitted values
+plotResiduals(sim_landscape_GAM, form = fitted(landscape_GAM)) # SIGNIFICANT PROBLEM AT 100 BUT NOT 400
+# residuals against habitat variables
+plotResiduals(sim_landscape_GAM, form = model_data_landscape$high_canopy_400m_scale)
+# residuals by season
+plotResiduals(sim_landscape_GAM, form = model_data_landscape$season)
+
+# 2.26 Test for differences in residual distribution between seasons
+testCategorical(sim_landscape_GAM, catPred = model_data_landscape$season)
+
+# 2.27 Check for patterns among your yards
+sim_landscape_grouped <- recalculateResiduals( # calculate residuals grouped by yard
+  sim_landscape_GAM,
+  group = model_data_landscape$Yard.Code)
+plot(sim_landscape_grouped) # visualize grouped residuals
+# SIGNIFICANT PROBLEM HERE FOR 400 m --> likely due to yard overlap at this scale
+
+
+
+
+
+# --- 2.3 GLOBAL HABITAT FEATURE GAMM --- #
 global_GAM <- gam(richness ~ season + 
                       s(area_scale, by = season, k = 5) + 
                       s(tree_scale, by = season, k = 5) + 
@@ -146,13 +195,11 @@ sim_global_GAM <- simulateResiduals(
   n = 1000)
 plot(sim_global_GAM) # plot diagnostic results
 
-
 # 2.32 Run statistical diagnostic tests
 testUniformity(sim_global_GAM) # test residual uniformity
 testDispersion(sim_global_GAM) # test overdispersion / underdispersion
 testOutliers(sim_global_GAM) # test for outliers
 testZeroInflation(sim_global_GAM) # test for zero inflation
-
 
 # 2.33 Check residuals against your predictors
 # extract the observations actually used by the model
@@ -167,16 +214,15 @@ plotResiduals(sim_global_GAM, form = model_data_global$mean_dbh_scale) #flagged,
 # residuals by season
 plotResiduals(sim_global_GAM, form = model_data_global$season)
 
-
 # 2.34 Test for differences in residual distribution between seasons
 testCategorical(sim_global_GAM, catPred = model_data_global$season)
-
 
 # 2.35 Check for patterns among your yards
 sim_global_grouped <- recalculateResiduals( # calculate residuals grouped by yard
   sim_global_GAM,
   group = model_data_global$Yard.Code)
 plot(sim_global_grouped) # visualize grouped residuals
+
 
 
 
