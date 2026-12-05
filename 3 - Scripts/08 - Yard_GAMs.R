@@ -19,6 +19,7 @@ library(patchwork)
 library(tidyr)
 library(DHARMa)
 library(mgcViz)
+library(MuMIn)
 
 
 
@@ -356,7 +357,7 @@ gam.check(yard_null_GAM)
 # --- 5.1 GAMM SELECTION --- #
 
 # Model selection according to AIC
-AIC_yard_GAM <- AIC(yard_global_GAM_nb, yard_season_area_GAM, yard_null_GAM)
+AIC_yard_GAM <- AICc(yard_global_GAM_nb, yard_season_area_GAM, yard_null_GAM)
 AIC_yard_GAM
 
 # result: yard_global_GAM has the lowest AIC value by ~14 units

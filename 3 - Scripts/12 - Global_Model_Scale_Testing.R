@@ -15,11 +15,11 @@ library(stringr)
 library(ggplot2)
 library(itsadug)
 library(mgcv)
-#library(gratia)
 library(patchwork)
 library(tidyr)
 library(DHARMa)
 library(mgcViz)
+library(MuMIn)
 
 
 # ============================================================================ # 
@@ -233,19 +233,19 @@ summary(global_GAM_400)
 # ============================================================================ # 
 
 # --- 4.1 25 m --- #
-AIC(null_GAM, yard_global_GAM_nb, landscape_GAM_25, global_GAM_25)
+AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_25, global_GAM_25)
 
 # --- 4.2 50 m --- #
-AIC(null_GAM, yard_global_GAM_nb, landscape_GAM_50, global_GAM_50)
+AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_50, global_GAM_50)
 
 # --- 4.3 100 m --- #
-AIC(null_GAM, yard_global_GAM_nb, landscape_GAM_100, global_GAM_100)
+AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_100, global_GAM_100)
 
 # --- 4.4 200 m --- #
-AIC(null_GAM, yard_global_GAM_nb, landscape_GAM_200, global_GAM_200)
+AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_200, global_GAM_200)
 
 # --- 4.5 400 m --- #
-AIC(null_GAM, yard_global_GAM_nb, landscape_GAM_400, global_GAM_400)
+AICc(null_GAM, yard_global_GAM_nb, landscape_GAM_400, global_GAM_400)
 
 # Results: yard model is the best model in all situations 
         # and somehow the AIC values are exactly the same every time for all models??

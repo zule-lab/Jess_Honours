@@ -18,6 +18,7 @@ library(itsadug)
 library(mgcv)
 library(gratia)
 library(patchwork)
+library(MuMIn)
 
 
 
@@ -191,7 +192,7 @@ summary(null_GAM)
 # 3. AIC MODEL SELECTION
 # ============================================================================ #
 
-AIC_big_GAM <- AIC(yard_global_GAM_nb, 
+AIC_big_GAM <- AICc(yard_global_GAM_nb, 
                    landscape_GAM, 
                    global_GAM, 
                    null_GAM)

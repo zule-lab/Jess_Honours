@@ -23,6 +23,7 @@ library(patchwork)
 library(tidyr)
 library(DHARMa)
 library(mgcViz)
+library(MuMIn)
 
 
 # ============================================================================ # 
@@ -250,7 +251,7 @@ concurvity(mig_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 2.8 AIC MODEL SELECTION --- #
-AIC_mig_veg_GAM <- AIC(mig_25m_veg_GAM, 
+AIC_mig_veg_GAM <- AICc(mig_25m_veg_GAM, 
                        mig_50m_veg_GAM, 
                        mig_100m_veg_GAM, 
                        mig_200m_veg_GAM, 
@@ -258,7 +259,7 @@ AIC_mig_veg_GAM <- AIC(mig_25m_veg_GAM,
 AIC_mig_veg_GAM
 # Results: distinct scale of effect in migration at 400m
 
-AIC_mig_canopy_GAM <- AIC(mig_25m_canopy_GAM, 
+AIC_mig_canopy_GAM <- AICc(mig_25m_canopy_GAM, 
                           mig_50m_canopy_GAM, 
                           mig_100m_canopy_GAM, 
                           mig_200m_canopy_GAM, 
@@ -405,7 +406,7 @@ concurvity(bre_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 # --- 3.8 AIC MODEL SELECTION --- #
 
-AIC_bre_veg_GAM <- AIC(bre_25m_veg_GAM, 
+AIC_bre_veg_GAM <- AICc(bre_25m_veg_GAM, 
                        bre_50m_veg_GAM, 
                        bre_100m_veg_GAM, 
                        bre_200m_veg_GAM, 
@@ -413,7 +414,7 @@ AIC_bre_veg_GAM <- AIC(bre_25m_veg_GAM,
 sort(AIC_bre_veg_GAM$AIC)
 # Results: No definitive scale of effect
 
-AIC_bre_canopy_GAM <- AIC(bre_25m_canopy_GAM, 
+AIC_bre_canopy_GAM <- AICc(bre_25m_canopy_GAM, 
                           bre_50m_canopy_GAM,
                           bre_100m_canopy_GAM, 
                           bre_200m_canopy_GAM, 

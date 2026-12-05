@@ -14,8 +14,8 @@ library(stringr)
 library(ggplot2)
 library(itsadug)
 library(mgcv)
-library(gratia)
 library(patchwork)
+library(MuMIn)
 
 
 
@@ -59,15 +59,11 @@ draw(yard_global_GAM_nb_filtered)
 # --- 2.2 MODEL CHECKING --- #
 
 # 2.21 Concurvity testing
-concurvity(yard_global_GAM_nb_filtered)
+concurvity(yard_global_GAM_nb_filtered, full=FALSE)
 
 # 2.22 Gam.check
 par(mfrow = c(2,2))
 gam.check(yard_global_GAM_nb_filtered)
-
-# 2.23 Gratia model check
-par(mfrow = c(2,2))
-appraise(yard_global_GAM_nb_filtered)
 
 
 
