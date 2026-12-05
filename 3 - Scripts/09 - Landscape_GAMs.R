@@ -18,9 +18,11 @@ library(stringr)
 library(ggplot2)
 library(itsadug)
 library(mgcv)
-library(gratia)
+# library(gratia)
 library(patchwork)
 library(tidyr)
+library(DHARMa)
+library(mgcViz)
 
 
 # ============================================================================ # 
@@ -89,13 +91,13 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 #   Response Variable: richness
 #   Fixed Effects (Predictors): low canopy and high canopy
 #   Interactions: none
-#   Random Effects: yard ID
+#   Random Effects: Yard.Code (factor)
 
 # I will create a GAMM at each spatial scale: 25 m, 50 m, 100 m, 200 m, 400 m
 
 # Variables of GAMM data frame and their class
 #   season: factor (migration, breeding)
-#   high_canopy_scaleX: integer
+#   high_canopy_scaleX: numeric
 #   low_canopy_scaleX: numeric
 
 
@@ -119,7 +121,7 @@ mig_25m_veg_GAM <- gam(richness ~
                        method = "REML")
 
 summary(mig_25m_veg_GAM)
-concurvity(mig_25m_veg_GAM)
+concurvity(mig_25m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just canopy layer
 mig_25m_canopy_GAM <- gam(richness ~ 
@@ -130,7 +132,14 @@ mig_25m_canopy_GAM <- gam(richness ~
                           method = "REML")
 
 summary(mig_25m_canopy_GAM)
-concurvity(mig_25m_canopy_GAM)
+concurvity(mig_25m_canopy_GAM, full=FALSE) # concurve with Yard.Code
+
+# Generate simulated residuals
+sim_mig25m_GAM <- simulateResiduals(
+  fittedModel = mig_25m_canopy_GAM,
+  n = 1000)
+plot(sim_mig25m_GAM) # plot diagnostic results
+
 
 
 
@@ -145,7 +154,7 @@ mig_50m_veg_GAM <- gam(richness ~
                           method = "REML")
 
 summary(mig_50m_veg_GAM)
-concurvity(mig_50m_veg_GAM) #highly concurve
+concurvity(mig_50m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just canopy 
 mig_50m_canopy_GAM <- gam(richness ~
@@ -156,7 +165,7 @@ mig_50m_canopy_GAM <- gam(richness ~
                           method = "REML")
 
 summary(mig_50m_canopy_GAM)
-concurvity(mig_50m_canopy_GAM)
+concurvity(mig_50m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 
@@ -171,7 +180,7 @@ mig_100m_veg_GAM <- gam(richness ~
                           method = "REML")
 
 summary(mig_100m_veg_GAM)
-concurvity(mig_100m_veg_GAM)
+concurvity(mig_100m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just canopy
 mig_100m_canopy_GAM <- gam(richness ~
@@ -182,7 +191,7 @@ mig_100m_canopy_GAM <- gam(richness ~
                            method = "REML")
 
 summary(mig_100m_canopy_GAM)
-concurvity(mig_100m_canopy_GAM)
+concurvity(mig_100m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 
@@ -197,7 +206,7 @@ mig_200m_veg_GAM <- gam(richness ~
                            method = "REML")
 
 summary(mig_200m_veg_GAM)
-concurvity(mig_200m_veg_GAM) #highly concurve
+concurvity(mig_200m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just canopy
 mig_200m_canopy_GAM <- gam(richness ~
@@ -208,7 +217,7 @@ mig_200m_canopy_GAM <- gam(richness ~
                            method = "REML")
 
 summary(mig_200m_canopy_GAM)
-concurvity(mig_200m_canopy_GAM) 
+concurvity(mig_200m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 2.7 MIGRATION GAM: 400 m SCALE --- #
@@ -222,7 +231,7 @@ mig_400m_veg_GAM <- gam(richness ~
                            method = "REML")
 
 summary(mig_400m_veg_GAM)
-concurvity(mig_400m_veg_GAM) # highly concurve
+concurvity(mig_400m_veg_GAM, full=FALSE) # highly concurve
 
 # Just canopy
 mig_400m_canopy_GAM <- gam(richness ~
@@ -233,8 +242,10 @@ mig_400m_canopy_GAM <- gam(richness ~
                            method = "REML")
 
 summary(mig_400m_canopy_GAM)
-concurvity(mig_400m_canopy_GAM)
+concurvity(mig_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
+
+# NOTE: all landscape models are highly concurve with Yard.Code
 
 
 
@@ -245,6 +256,7 @@ AIC_mig_veg_GAM <- AIC(mig_25m_veg_GAM,
                        mig_200m_veg_GAM, 
                        mig_400m_veg_GAM)
 AIC_mig_veg_GAM
+# Results: distinct scale of effect in migration at 400m
 
 AIC_mig_canopy_GAM <- AIC(mig_25m_canopy_GAM, 
                           mig_50m_canopy_GAM, 
@@ -253,7 +265,7 @@ AIC_mig_canopy_GAM <- AIC(mig_25m_canopy_GAM,
                           mig_400m_canopy_GAM)
 AIC_mig_canopy_GAM
 sort(AIC_mig_canopy_GAM$AIC)
-
+# Results: scale of affect at 200 and 400 m in migration
 
 
 
@@ -273,7 +285,7 @@ bre_25m_veg_GAM <- gam(richness ~
                        method = "REML")
 
 summary(bre_25m_veg_GAM)
-concurvity(bre_25m_veg_GAM)
+concurvity(bre_25m_veg_GAM, full = FALSE) # concurve with Yard.Code
 
 # Just high canopy
 bre_25m_canopy_GAM <- gam(richness ~
@@ -284,7 +296,7 @@ bre_25m_canopy_GAM <- gam(richness ~
                           method = "REML")
 
 summary(bre_25m_canopy_GAM)
-concurvity(bre_25m_canopy_GAM)
+concurvity(bre_25m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 3.4 BREEDING GAM: 50 m SCALE --- #
@@ -298,7 +310,7 @@ bre_50m_veg_GAM <- gam(richness ~
                        method = "REML")
 
 summary(bre_50m_veg_GAM)
-concurvity(mig_50m_veg_GAM) #highly concurve
+concurvity(bre_50m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just high canopy
 bre_50m_canopy_GAM <- gam(richness ~
@@ -309,7 +321,7 @@ bre_50m_canopy_GAM <- gam(richness ~
                           method = "REML")
 
 summary(bre_50m_canopy_GAM)
-concurvity(mig_50m_canopy_GAM) 
+concurvity(bre_50m_canopy_GAM, full=FALSE) # concurve with Yard.Code 
 
 
 
@@ -324,7 +336,7 @@ bre_100m_veg_GAM <- gam(richness ~
                         method = "REML")
 
 summary(bre_100m_veg_GAM)
-concurvity(bre_100m_veg_GAM) # highly concurve
+concurvity(bre_100m_veg_GAM, full = FALSE) # concurve with Yard.Code
 
 # Just high canopy
 bre_100m_canopy_GAM <- gam(richness ~
@@ -335,7 +347,7 @@ bre_100m_canopy_GAM <- gam(richness ~
                            method = "REML")
 
 summary(bre_100m_canopy_GAM)
-concurvity(bre_100m_canopy_GAM)
+concurvity(bre_100m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 
@@ -351,7 +363,7 @@ bre_200m_veg_GAM <- gam(richness ~
                         method = "REML")
 
 summary(bre_200m_veg_GAM)
-concurvity(bre_200m_veg_GAM) #highly concurve
+concurvity(bre_200m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just high canopy
 bre_200m_canopy_GAM <- gam(richness ~
@@ -362,7 +374,7 @@ bre_200m_canopy_GAM <- gam(richness ~
                            method = "REML")
 
 summary(bre_200m_canopy_GAM)
-concurvity(bre_200m_canopy_GAM)
+concurvity(bre_200m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 3.7 BREEDING GAM: 400 m SCALE --- #
@@ -376,7 +388,7 @@ bre_400m_veg_GAM <- gam(richness ~
                         method = "REML")
 
 summary(bre_400m_veg_GAM)
-concurvity(bre_400m_veg_GAM) # highly concurve
+concurvity(bre_400m_veg_GAM, full=FALSE) # concurve with Yard.Code
 
 # Just high canopy
 bre_400m_canopy_GAM <- gam(richness ~
@@ -387,7 +399,7 @@ bre_400m_canopy_GAM <- gam(richness ~
                            method = "REML")
 
 summary(bre_400m_canopy_GAM)
-concurvity(bre_400m_canopy_GAM) # highly concurve
+concurvity(bre_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 
@@ -398,7 +410,8 @@ AIC_bre_veg_GAM <- AIC(bre_25m_veg_GAM,
                        bre_100m_veg_GAM, 
                        bre_200m_veg_GAM, 
                        bre_400m_veg_GAM)
-sort(AIC_bre_canopy_GAM$AIC)
+sort(AIC_bre_veg_GAM$AIC)
+# Results: No definitive scale of effect
 
 AIC_bre_canopy_GAM <- AIC(bre_25m_canopy_GAM, 
                           bre_50m_canopy_GAM,
@@ -407,14 +420,13 @@ AIC_bre_canopy_GAM <- AIC(bre_25m_canopy_GAM,
                           bre_400m_canopy_GAM)
 AIC_bre_canopy_GAM
 sort(AIC_bre_canopy_GAM$AIC)
+# Results: Slight scale of effect at 25 and 50 m during breeding
 
 
-# Conclusions: no true scale of effect in breeding or migration, and results are
-# slightly contrary to our hypotheses
 
 
 # ============================================================================ # 
-# 4. PLOT OF AIC VALUES ACROSS SCALES (FIGURE 3)
+# 4. FIGURE S3
 # ============================================================================ # 
 
 # --- 4.1 BUILD LONG ∆AIC DATA FRAME --- #
@@ -472,90 +484,6 @@ ggplot(deltaAIC_long, aes(x = scale, y = deltaAIC, group = season, color = seaso
     axis.text    = element_text(size = 15),
     legend.position = "bottom"
   )
-
-
-
-
-
-
-# Graphs that were not used
-
-# Plotting AIC values across scales
-ggplot(deltaAIC_long, aes(x = scale, y = AIC, group = season, color = season)) +
-  
-  # shaded intervals above and below 2
-  annotate("rect", xmin = -Inf, xmax = Inf,
-           ymin = 94.81, ymax = 96.11,
-           alpha = 0.2, fill = "#FF4A79") +
-  annotate("rect", xmin = -Inf, xmax = Inf,
-           ymin = 126.90, ymax = 130.23,
-           alpha = 0.2, fill = "#62B751") +
-  
-  # lines and points
-  geom_line(linewidth = 1) +
-  geom_point(size = 2) +
-  
-  # horizontal reference lines
-  scale_color_manual(values = c(
-    "breeding" = "#FF4A79",
-    "migration" = "#62B751")) +
-  #geom_hline(yintercept = 96.50497, linetype = "dashed", color = "#FF4A79") +
-  #geom_hline(yintercept = 140.0439, linetype = "dashed", color = "#62B751") +
-  
-  labs(
-    x = "Spatial scale (m)",
-    y = expression(AIC[c]),
-    color = "Season"
-  ) +
-  theme_bw()
-
-
-
-# Plotting AIC values across scales in panels
-ggplot(deltaAIC_long, aes(x = scale, y = AIC, group = season, color = season)) +
-  
-  # season-specific shaded bands
-  geom_rect(
-    data = data.frame(
-      season = c("breeding", "migration"),
-      xmin = -Inf, xmax = Inf,
-      ymin = c(94.81, 126.90),
-      ymax = c(94.81, 126.90) + 2
-    ),
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = season),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  
-  # lines and points
-  geom_line(linewidth = 1) +
-  geom_point(size = 2) +
-  
-  # horizontal reference lines
-  #geom_hline(yintercept = 96.50497, linetype = "dashed", color = "#FF4A79") +
-  #geom_hline(yintercept = 140.0439, linetype = "dashed", color = "#62B751") +
-  
-  # colours
-  scale_color_manual(values = c(
-    "breeding" = "#FF4A79",
-    "migration" = "#62B751"
-  )) +
-  scale_fill_manual(values = c(
-    "breeding" = "#FF4A79",
-    "migration" = "#62B751"
-  )) +
-  
-  # split into panels
-  facet_wrap(~ season) +
-  
-  labs(
-    x = "Spatial scale (m)",
-    y = expression(AIC[c]),
-    color = "Season",
-    fill = "Season"
-  ) +
-  theme_bw()
-
 
 
 
