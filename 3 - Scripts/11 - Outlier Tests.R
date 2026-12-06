@@ -151,7 +151,7 @@ vars <- c("area", "tree", "shrub", "mean_dbh")
 xlabels <- c("Area (m²)", "Number of trees",
              "Number of shrubs", "Mean DBH (cm)")
 season_cols <- c(
-  migration = "#62B751",
+  migration = "#8A99FF",
   breeding = "#FF4A79")
 
 #season_cols <- c(

@@ -326,7 +326,7 @@ compare_GAMMs(GAM400)
 
 # --- LANDSCAPE --- #
 GAMLand <- list(
-  s25 = landscape_GAM_25,
+   s25 = landscape_GAM_25,
    s100 = landscape_GAM_100, 
    s200 = landscape_GAM_200, 
    s50 = landscape_GAM_50, 

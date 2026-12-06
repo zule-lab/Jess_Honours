@@ -530,7 +530,7 @@ deltaAIC_long <- bind_rows(
 
 # Define seasons
 season_cols <- c(
-  migration = "#62B751",
+  migration = "#8A99FF",
   breeding = "#FF4A79")
 
 # Plot figure S2

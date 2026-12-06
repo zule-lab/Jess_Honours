@@ -495,7 +495,7 @@ vars <- c("area", "tree", "shrub", "mean_dbh")
 xlabels <- c("Area (m²)", "Number of trees",
              "Number of shrubs", "Mean DBH (cm)")
 season_cols <- c(
-  migration = "#62B751",
+  migration = "#8A99FF",#3ED220
   breeding = "#FF4A79")
 
 #season_cols <- c(
@@ -602,7 +602,12 @@ yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function onc
 
 # Plot multi-panel figure of SR ~ yard habitat feature variables by season
 gam_fig_predictive_points <- wrap_plots(yard_GAM_figs_points, ncol = 2) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+  plot_layout(guides = "collect") + 
+  plot_annotation(tag_levels = "A") & 
+  theme(legend.position = "bottom",
+        plot.tag = element_text(
+          size = 15, face = "bold"),
+        plot.tag.position = c(0,1.03))
 gam_fig_predictive_points
 
 
@@ -613,7 +618,7 @@ ggsave(
   plot = gam_fig_predictive_points,
   path = "4 - Outputs",
   width = 174,
-  height = 160,
+  height = 165,
   units = "mm",
   dpi = 600,
   compression = "lzw"
@@ -625,7 +630,7 @@ ggsave(
   plot = gam_fig_predictive_points,
   path = "4 - Outputs",
   width = 174,
-  height = 160,
+  height = 165,
   units = "mm",
   dpi = 600
 )
