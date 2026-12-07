@@ -143,8 +143,8 @@ yard_global_GAM_poi <- gam(richness ~ season +
                             s(tree_scale, by = season, k = 5) + 
                             s(shrub_scale, by = season, k = 5) + 
                             s(mean_dbh_scale, by = season, k = 5) +
-                            s(proportion_fruit_scale, by = season, k = 5) + 
-                            s(proportion_native_scale, by = season, k = 5) +  
+                            #s(proportion_fruit_scale, by = season, k = 5) + 
+                            #s(proportion_native_scale, by = season, k = 5) +  
                             s(Yard.Code, bs="re"), 
                           data = yard_GAM_df, 
                           family = poisson(link = "log"),
@@ -157,8 +157,8 @@ yard_global_GAM_nb <- gam(richness ~ season +
                          s(tree_scale, by = season, k = 5) + 
                          s(shrub_scale, by = season, k = 5) +
                          s(mean_dbh_scale, by = season, k = 5) +
-                         s(proportion_fruit_scale, by = season, k = 5) + 
-                         s(proportion_native_scale, by = season, k = 5) +  
+                         #s(proportion_fruit_scale, by = season, k = 5) + 
+                         #s(proportion_native_scale, by = season, k = 5) +  
                          s(Yard.Code, bs="re"),
                        data = yard_GAM_df, 
                        family = nb(),
