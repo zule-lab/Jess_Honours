@@ -322,7 +322,7 @@ GAM400 <- list(
 compare_GAMMs(GAM400)
 
 # Results: yard model is the best model in all situations 
-        # and somehow the AIC values are exactly the same every time for all models??
+
 
 # --- LANDSCAPE --- #
 GAMLand <- list(
@@ -336,5 +336,5 @@ compare_GAMMs(GAMLand)
 # Conclusion: 400m model is best (though not by much)
 
 AIC(landscape_GAM_25, landscape_GAM_100, landscape_GAM_200, landscape_GAM_50, landscape_GAM_400)
-# How is it possible that they all have the exact same AIC (374.7154)
+
 
