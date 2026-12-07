@@ -410,6 +410,8 @@ compare_GAMMs(yard_models)
 # result: yard_global_GAM has the lowest AIC value by ~14 units
 
 
+
+
 # ============================================================================ # 
 # 6. FIGURE 2
 # ============================================================================ # 
@@ -603,11 +605,11 @@ yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function onc
 # Plot multi-panel figure of SR ~ yard habitat feature variables by season
 gam_fig_predictive_points <- wrap_plots(yard_GAM_figs_points, ncol = 2) +
   plot_layout(guides = "collect") + 
-  plot_annotation(tag_levels = "A") & 
+  plot_annotation(tag_levels = "a") & 
   theme(legend.position = "bottom",
         plot.tag = element_text(
-          size = 15, face = "bold"),
-        plot.tag.position = c(0,1.03))
+          size = 16, face = "bold"),
+        plot.tag.position = c(0,1.02))
 gam_fig_predictive_points
 
 
