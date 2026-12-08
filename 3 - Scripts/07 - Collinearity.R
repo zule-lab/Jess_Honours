@@ -102,6 +102,8 @@ corrplot(cor_matrix_landscape) # visual correlation matrix
 # So what we really see here is high collinearity between low and high canopy at 
 # some of the higher spatial scales due to spatial overlap most likely
 
+# Conclusion: removal of understory (low canopy) from subsequent analysis
+
 
 
 

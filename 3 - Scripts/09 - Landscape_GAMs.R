@@ -40,11 +40,11 @@ canopy_GAM_df <- landscape_characteristics_split %>%
   mutate(Yard.Code = as.factor(Yard.Code), 
          season = as.factor(season),
          richness = as.integer(richness),
-         low_canopy_25m = as.numeric(low_canopy_25m),
-         low_canopy_50m = as.numeric(low_canopy_50m),
-         low_canopy_100m = as.numeric(low_canopy_100m),
-         low_canopy_200m = as.numeric(low_canopy_200m),
-         low_canopy_400m = as.numeric(low_canopy_400m),
+         #low_canopy_25m = as.numeric(low_canopy_25m),
+         #low_canopy_50m = as.numeric(low_canopy_50m),
+         #low_canopy_100m = as.numeric(low_canopy_100m),
+         #low_canopy_200m = as.numeric(low_canopy_200m),
+         #low_canopy_400m = as.numeric(low_canopy_400m),
          high_canopy_25m = as.numeric(high_canopy_25m),
          high_canopy_50m = as.numeric(high_canopy_50m),
          high_canopy_100m = as.numeric(high_canopy_100m),
@@ -72,7 +72,7 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 # --- 2.1 QUESTION & HYPOTHESIS --- #
 
 # 2.11 Research Question
-# a. What is the scale of effect for bird species richness during migration?
+# a. What is the scale of effect of canopy cover for bird species richness during migration?
 # b. Is scale of effect different in migration than breeding?
   #  (not answered in this model only - needs the next one too)
 
@@ -80,7 +80,7 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 # Birds use yards (and green spaces) differently during migration than during 
 # the breeding season, thus: 
 #   a. Scale of effect will be small during migration
-#         Because of previous studies in lab and need for foraging (?)
+#         Because of previous studies in lab and need for foraging
 #   b. Scale of effect will be different during migration than breeding
 #         Because birds have different needs across seasons
 
@@ -90,7 +90,7 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 
 # 2.21 Model Components
 #   Response Variable: richness
-#   Fixed Effects (Predictors): low canopy and high canopy
+#   Fixed Effects (Predictors): high canopy
 #   Interactions: none
 #   Random Effects: Yard.Code (factor)
 
@@ -99,7 +99,6 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 # Variables of GAMM data frame and their class
 #   season: factor (migration, breeding)
 #   high_canopy_scaleX: numeric
-#   low_canopy_scaleX: numeric
 
 
 # 2.22 Notes about model
@@ -112,19 +111,7 @@ canopy_breeding_GAM_df <- canopy_GAM_df %>%
 
 
 # --- 2.3 MIGRATION GAMM: 25 m SCALE --- #
-# All veg layers
-mig_25m_veg_GAM <- gam(richness ~
-                         s(low_canopy_25m, k = 5) + 
-                         s(high_canopy_25m, k = 5)+ 
-                         s(Yard.Code, bs="re"),
-                       data = canopy_migration_GAM_df,
-                       family = nb(),
-                       method = "REML")
 
-summary(mig_25m_veg_GAM)
-concurvity(mig_25m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just canopy layer
 mig_25m_canopy_GAM <- gam(richness ~ 
                             s(high_canopy_25m, k = 5) + 
                             s(Yard.Code, bs="re"),
@@ -145,19 +132,6 @@ plot(sim_mig25m_GAM) # plot diagnostic results
 
 
 # --- 2.4 MIGRATION GAM: 50 m SCALE --- #
-# All veg
-mig_50m_veg_GAM <- gam(richness ~
-                            s(low_canopy_50m, k = 5) + 
-                            s(high_canopy_50m, k = 5)+ 
-                            s(Yard.Code, bs="re"),
-                          data = canopy_migration_GAM_df, 
-                          family = nb(),
-                          method = "REML")
-
-summary(mig_50m_veg_GAM)
-concurvity(mig_50m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just canopy 
 mig_50m_canopy_GAM <- gam(richness ~
                             s(high_canopy_50m, k = 5) + 
                             s(Yard.Code, bs="re"),,
@@ -171,19 +145,6 @@ concurvity(mig_50m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 2.5 MIGRATION GAM: 100 m SCALE --- #
-# All veg
-mig_100m_veg_GAM <- gam(richness ~
-                            s(low_canopy_100m, k = 5) + 
-                            s(high_canopy_100m, k = 5) + 
-                            s(Yard.Code, bs="re"),
-                          data = canopy_migration_GAM_df, 
-                          family = nb(),
-                          method = "REML")
-
-summary(mig_100m_veg_GAM)
-concurvity(mig_100m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just canopy
 mig_100m_canopy_GAM <- gam(richness ~
                              s(high_canopy_100m, k = 5) + 
                              s(Yard.Code, bs="re"),
@@ -197,19 +158,6 @@ concurvity(mig_100m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 2.6 MIGRATION GAM: 200 m SCALE --- #
-# All veg
-mig_200m_veg_GAM <- gam(richness ~
-                             s(low_canopy_200m, k = 5) + 
-                             s(high_canopy_200m, k = 5) + 
-                             s(Yard.Code, bs="re"),
-                           data = canopy_migration_GAM_df, 
-                           family = nb(),
-                           method = "REML")
-
-summary(mig_200m_veg_GAM)
-concurvity(mig_200m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just canopy
 mig_200m_canopy_GAM <- gam(richness ~
                              s(high_canopy_200m, k = 5)+ 
                              s(Yard.Code, bs="re"),
@@ -222,19 +170,6 @@ concurvity(mig_200m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 2.7 MIGRATION GAM: 400 m SCALE --- #
-# All veg
-mig_400m_veg_GAM <- gam(richness ~
-                             s(low_canopy_400m, k = 5) + 
-                             s(high_canopy_400m, k = 5)+ 
-                             s(Yard.Code, bs="re"),
-                           data = canopy_migration_GAM_df, 
-                           family = nb(),
-                           method = "REML")
-
-summary(mig_400m_veg_GAM)
-concurvity(mig_400m_veg_GAM, full=FALSE) # highly concurve
-
-# Just canopy
 mig_400m_canopy_GAM <- gam(richness ~
                              s(high_canopy_400m, k = 5)+ 
                              s(Yard.Code, bs="re"),
@@ -251,14 +186,6 @@ concurvity(mig_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 2.8 QUICK AICc MODEL SELECTION --- #
-AIC_mig_veg_GAM <- AICc(mig_25m_veg_GAM, 
-                       mig_50m_veg_GAM, 
-                       mig_100m_veg_GAM, 
-                       mig_200m_veg_GAM, 
-                       mig_400m_veg_GAM)
-AIC_mig_veg_GAM
-# Results: distinct scale of effect in migration at 400m
-
 AIC_mig_canopy_GAM <- AICc(mig_25m_canopy_GAM, 
                           mig_50m_canopy_GAM, 
                           mig_100m_canopy_GAM, 
@@ -266,7 +193,7 @@ AIC_mig_canopy_GAM <- AICc(mig_25m_canopy_GAM,
                           mig_400m_canopy_GAM)
 AIC_mig_canopy_GAM
 sort(AIC_mig_canopy_GAM$AIC)
-# Results: scale of affect at 200 and 400 m in migration
+# Results: no true scale of effect in migration, but lowest AICc at 400 m
 
 
 
@@ -277,19 +204,6 @@ sort(AIC_mig_canopy_GAM$AIC)
 # 3. BREEDING GAMS AT EACH SCALE
 # ============================================================================ # 
 # --- 3.3 BREEDING GAM: 25 m SCALE --- #
-# All veg
-bre_25m_veg_GAM <- gam(richness ~
-                            s(low_canopy_25m, k = 5) + 
-                            s(high_canopy_25m, k = 5) + 
-                            s(Yard.Code, bs="re"),,
-                          data = canopy_breeding_GAM_df, 
-                       family = nb(),
-                       method = "REML")
-
-summary(bre_25m_veg_GAM)
-concurvity(bre_25m_veg_GAM, full = FALSE) # concurve with Yard.Code
-
-# Just high canopy
 bre_25m_canopy_GAM <- gam(richness ~
                             s(high_canopy_25m, k = 5)+ 
                             s(Yard.Code, bs="re"),
@@ -302,19 +216,6 @@ concurvity(bre_25m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 3.4 BREEDING GAM: 50 m SCALE --- #
-# All veg
-bre_50m_veg_GAM <- gam(richness ~
-                            s(low_canopy_50m, k = 5) + 
-                            s(high_canopy_50m, k = 5) + 
-                            s(Yard.Code, bs="re"),
-                          data = canopy_breeding_GAM_df, 
-                       family = nb(),
-                       method = "REML")
-
-summary(bre_50m_veg_GAM)
-concurvity(bre_50m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just high canopy
 bre_50m_canopy_GAM <- gam(richness ~
                             s(high_canopy_50m, k = 5) + 
                             s(Yard.Code, bs="re"),
@@ -328,19 +229,6 @@ concurvity(bre_50m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 3.5 BREEDING GAM: 100 m SCALE --- #
-# All veg
-bre_100m_veg_GAM <- gam(richness ~
-                             s(low_canopy_100m, k = 5) + 
-                             s(high_canopy_100m, k = 5)+ 
-                             s(Yard.Code, bs="re"),
-                           data = canopy_breeding_GAM_df, 
-                        family = nb(),
-                        method = "REML")
-
-summary(bre_100m_veg_GAM)
-concurvity(bre_100m_veg_GAM, full = FALSE) # concurve with Yard.Code
-
-# Just high canopy
 bre_100m_canopy_GAM <- gam(richness ~
                              s(high_canopy_100m, k = 5)+ 
                              s(Yard.Code, bs="re"),
@@ -355,19 +243,6 @@ concurvity(bre_100m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 3.6 BREEDING GAM: 200 m SCALE --- #
-# All veg
-bre_200m_veg_GAM <- gam(richness ~
-                             s(low_canopy_200m, k = 5) + 
-                             s(high_canopy_200m, k = 5)+ 
-                             s(Yard.Code, bs="re"),
-                           data = canopy_breeding_GAM_df, 
-                        family = nb(),
-                        method = "REML")
-
-summary(bre_200m_veg_GAM)
-concurvity(bre_200m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just high canopy
 bre_200m_canopy_GAM <- gam(richness ~
                              s(high_canopy_200m, k = 5) + 
                              s(Yard.Code, bs="re"),
@@ -380,19 +255,6 @@ concurvity(bre_200m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 
 # --- 3.7 BREEDING GAM: 400 m SCALE --- #
-# All veg
-bre_400m_veg_GAM <- gam(richness ~
-                             s(low_canopy_400m, k = 5) + 
-                             s(high_canopy_400m, k = 5)+ 
-                             s(Yard.Code, bs="re"),
-                           data = canopy_breeding_GAM_df, 
-                        family = nb(),
-                        method = "REML")
-
-summary(bre_400m_veg_GAM)
-concurvity(bre_400m_veg_GAM, full=FALSE) # concurve with Yard.Code
-
-# Just high canopy
 bre_400m_canopy_GAM <- gam(richness ~
                              s(high_canopy_400m, k = 5)+ 
                              s(Yard.Code, bs="re"),
@@ -407,14 +269,6 @@ concurvity(bre_400m_canopy_GAM, full=FALSE) # concurve with Yard.Code
 
 # --- 3.8 QUICK AICc MODEL SELECTION --- #
 
-AIC_bre_veg_GAM <- AICc(bre_25m_veg_GAM, 
-                       bre_50m_veg_GAM, 
-                       bre_100m_veg_GAM, 
-                       bre_200m_veg_GAM, 
-                       bre_400m_veg_GAM)
-sort(AIC_bre_veg_GAM$AIC)
-# Results: No definitive scale of effect
-
 AIC_bre_canopy_GAM <- AICc(bre_25m_canopy_GAM, 
                           bre_50m_canopy_GAM,
                           bre_100m_canopy_GAM, 
@@ -422,7 +276,7 @@ AIC_bre_canopy_GAM <- AICc(bre_25m_canopy_GAM,
                           bre_400m_canopy_GAM)
 AIC_bre_canopy_GAM
 sort(AIC_bre_canopy_GAM$AIC)
-# Results: Slight scale of effect at 25 and 50 m during breeding
+# Results: no scale of effect, lowest AICc at 400 m scale
 
 
 
