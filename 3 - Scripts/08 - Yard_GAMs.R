@@ -14,12 +14,13 @@ library(stringr)
 library(ggplot2)
 library(itsadug)
 library(mgcv)
-#library(gratia)
+library(gratia)
 library(patchwork)
 library(tidyr)
 library(DHARMa)
 library(mgcViz)
 library(MuMIn)
+library(cowplot)
 
 
 
@@ -107,9 +108,8 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 
 # Removed variables due to very low variation: 
 #   proportion_fruit_scale: numeric
-#   proportion_native_scale: numeric
-# We deemed these variables as not worth modelling as they would be non-informative
-# given that yards had very little variation i 
+# Removed due to low variation (only 6 yards had fruiting plants, 5 with 1 plant 
+# and the other yard had 2)
 
 # 2.22 Notes about model
 #   Method = REML (Bayesian) (due to reasoning in Woods, 2011)
@@ -130,9 +130,6 @@ write.csv(yard_GAM_df, file="2 - Cleaned/yard_GAM_df.csv", row.names=FALSE)
 #   tree_scale: numeric
 #   shrub_scale: numeric
 #   mean_dbh_scale: numeric
-
-# Removed variables due to high concurvity: 
-#   proportion_fruit_scale: numeric
 #   proportion_native_scale: numeric
 
 
@@ -142,9 +139,8 @@ yard_global_GAM_poi <- gam(richness ~ season +
                             s(area_scale, by = season, k = 5) + 
                             s(tree_scale, by = season, k = 5) + 
                             s(shrub_scale, by = season, k = 5) + 
-                            s(mean_dbh_scale, by = season, k = 5) +
-                            #s(proportion_fruit_scale, by = season, k = 5) + 
-                            #s(proportion_native_scale, by = season, k = 5) +  
+                            s(mean_dbh_scale, by = season, k = 5) + 
+                            s(proportion_native_scale, by = season, k = 5) +  # significant only in this model
                             s(Yard.Code, bs="re"), 
                           data = yard_GAM_df, 
                           family = poisson(link = "log"),
@@ -157,8 +153,7 @@ yard_global_GAM_nb <- gam(richness ~ season +
                          s(tree_scale, by = season, k = 5) + 
                          s(shrub_scale, by = season, k = 5) +
                          s(mean_dbh_scale, by = season, k = 5) +
-                         #s(proportion_fruit_scale, by = season, k = 5) + 
-                         #s(proportion_native_scale, by = season, k = 5) +  
+                         s(proportion_native_scale, by = season, k = 5) +  
                          s(Yard.Code, bs="re"),
                        data = yard_GAM_df, 
                        family = nb(),
@@ -174,7 +169,6 @@ AIC_GAM_family <- AIC(yard_global_GAM_nb, yard_global_GAM_poi)
 
 # 2.33 Visualize Yard GAMM with negative binomial family
 draw(yard_global_GAM_nb)
-draw(yard_global_GAM_poi)
 
 
 
@@ -444,7 +438,7 @@ smooth_plot_df <- function(model, var, data, n = 200) {
     # mean and sd recreate scaled version of variable
   
   # hold other predictors at mean (0 on scaled scale) to isolate effect of variable
-  for (v in c("area", "tree", "shrub", "mean_dbh")) {
+  for (v in c("area", "tree", "shrub", "mean_dbh", "proportion_native")) {
     sname <- paste0(v, "_scale")
     if (!sname %in% names(newdat)) { # prevent overwriting
       newdat[[sname]] <- 0
@@ -494,9 +488,10 @@ get_sig <- function(var, season, pvals) {
 }
 
 # Create list of variables and x-axis labels
-vars <- c("area", "tree", "shrub", "mean_dbh")
+vars <- c("area", "tree", "shrub", "mean_dbh", "proportion_native")
 xlabels <- c("Area (m²)", "Number of trees",
-             "Number of shrubs", "Mean DBH (cm)")
+             "Number of shrubs", "Mean DBH (cm)",
+             "Proportion of native plants (individuals)")
 season_cols <- c(
   migration = "#8A99FF",#3ED220
   breeding = "#FF4A79")
@@ -509,7 +504,7 @@ season_cols <- c(
 
 # --- 6.2 PREDICT FROM GAM & VISUALIZE WITH DATA POINTS--- #
 
-# 6.21 Four Panel figure for each yard habitat feature
+# 6.21 Five-panel figure for each yard habitat feature with legend below figure
 
 # Create a multi-panel figure showing seasonal smooth effects for predictors
 yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function once for each variable
@@ -584,7 +579,7 @@ yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function onc
               ),
               inherit.aes = FALSE,
               show.legend = FALSE,
-              size=3.
+              size=3
     ) +
     
     labs( # label axes
@@ -594,10 +589,10 @@ yard_GAM_figs_points <- lapply(seq_along(vars), function(i) { # run function onc
     ) +
     theme_bw() +
     theme(
-      legend.title = element_text(size = 13),
-      legend.text  = element_text(size = 12),
-      axis.title = element_text(size = 13),
-      axis.text  = element_text(size = 12)
+      legend.title = element_text(size = 9),
+      legend.text  = element_text(size = 8),
+      axis.title = element_text(size = 9),
+      axis.text  = element_text(size = 8)
       #legend.position = "top",
       #plot.title = element_text(face = "bold")
     )
@@ -608,9 +603,10 @@ gam_fig_predictive_points <- wrap_plots(yard_GAM_figs_points, ncol = 2) +
   plot_layout(guides = "collect") + 
   plot_annotation(tag_levels = "a") & 
   theme(legend.position = "bottom",
-        plot.tag = element_text(
-          size = 16, face = "bold"),
-        plot.tag.position = c(0,1.02))
+        legend.box.spacing = unit(2, "mm"), # moves legend closer to plots
+        legend.margin = margin(t = -3, b = 0), # reduces space around legend
+        plot.tag = element_text(size = 11, face = "bold"),
+        plot.tag.position = c(0.05,1.03))
 gam_fig_predictive_points
 
 
@@ -621,7 +617,7 @@ ggsave(
   plot = gam_fig_predictive_points,
   path = "4 - Outputs",
   width = 174,
-  height = 165,
+  height = 180,
   units = "mm",
   dpi = 600,
   compression = "lzw"
@@ -633,7 +629,7 @@ ggsave(
   plot = gam_fig_predictive_points,
   path = "4 - Outputs",
   width = 174,
-  height = 165,
+  height = 180,
   units = "mm",
   dpi = 600
 )
@@ -647,8 +643,64 @@ ggsave(
 # 7. OTHER TYPES OF VISUALIZATION (NOT IN MANUSCRIPT)
 # ============================================================================ # 
 
+# 7.21 Five-panel figure for each yard habitat feature with legend beside panel e
 
-# 7.21 With rug plot to show original data
+# Extract legend from one panel
+gam_legend <- get_legend(
+  yard_GAM_figs_points[[1]] +
+    theme(
+      legend.position = "right",
+      legend.box.spacing = unit(0, "cm")
+    )
+)
+# Remove legends from all 5 panels
+yard_GAM_figs_no_legend <- lapply(
+  yard_GAM_figs_points,
+  function(p) p + theme(legend.position = "none")
+)
+# Arrange panels A-D with labels
+top_panels <- plot_grid(
+  plot_grid(
+    yard_GAM_figs_no_legend[[1]],
+    yard_GAM_figs_no_legend[[2]],
+    yard_GAM_figs_no_legend[[3]],
+    yard_GAM_figs_no_legend[[4]],
+    ncol = 2,
+    labels = c("a", "b", "c", "d"),
+    label_size = 10,
+    label_fontface = "bold",
+    label_x = 0,
+    label_y = 1
+  ),
+  ncol = 1
+)
+
+# Add label E to panel E
+bottom_panels <- plot_grid(
+  yard_GAM_figs_no_legend[[5]],
+  gam_legend,
+  ncol = 2,
+  rel_widths = c(1, 0.4),
+  labels = c("e", ""),
+  label_size = 10,
+  label_fontface = "bold",
+  label_x = 0,
+  label_y = 1,
+  align = "h"
+)
+
+# Combine everything
+gam_fig_predictive_points <- plot_grid(
+  top_panels,
+  bottom_panels,
+  ncol = 1,
+  rel_heights = c(2, 1)
+)
+
+gam_fig_predictive_points
+
+
+# 7.22 With rug plot to show original data
 
 # Create a multi-panel figure showing seasonal smooth effects for predictors
 yard_GAM_figs_rug <- lapply(seq_along(vars), function(i) { # run function once for each variable
