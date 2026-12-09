@@ -26,8 +26,32 @@ library(MuMIn)
 
 # --- 1.1 REMOVE OUTLIER FROM YARD.CHARACTERISTICS --- #
 
-# Load data
-yard_GAM_df <- read_csv("2 - Cleaned/yard_GAM_df.csv")
+# Load/create data
+yard_characteristics_long <- read_csv("2 - Cleaned/yard_characteristics_long.csv")
+
+yard_GAM_df <- yard_characteristics_long %>%
+  # remove correlated variables (density)
+  select(-c(density)) %>%
+  # remove values of "SR_total", "SR_mig", "SR_breed"
+  filter(season %in% c("SR_mig_2024", "SR_mig_2025", 
+                       "SR_breed_2024", "SR_breed_2025")) %>%
+  # split "season" column into 2 columns: season and year
+  mutate(year = str_extract(season, "\\d{4}"),
+         season = case_when(str_detect(season,"mig") ~ "migration",
+                            str_detect(season, "breed") ~ "breeding"),
+         season = as.factor(season)) %>%
+  # convert columns to correct class
+  mutate(year = as.factor(year),
+         Yard.Code = as.factor(Yard.Code), 
+         richness = as.integer(richness),
+         area = as.numeric(area),
+         tree = as.numeric(tree),
+         shrub = as.numeric(shrub),
+         mean_dbh = as.numeric(mean_dbh),
+         proportion_fruit = as.numeric(proportion_fruit),
+         proportion_native = as.numeric(proportion_native)) %>%
+  # scale all continuous variables between 2 and -2
+  mutate_if(is.numeric, .funs = list(scale = ~as.numeric(scale(.x))))
 
 # Remove outlier DBH value and replace with NA
 yard_GAM_df_filtered <- yard_GAM_df %>%
@@ -47,11 +71,13 @@ yard_global_GAM_nb_filtered <- gam(richness ~ season +
                             s(tree_scale, by = season, k = 5) + 
                             s(shrub_scale, by = season, k = 5) +
                             s(mean_dbh_scale, by = season, k = 5) +
+                            s(proportion_native_scale, by = season, k = 5) +
                             s(Yard.Code, bs="re"),
                           data = yard_GAM_df_filtered, 
                           family = nb(),
                           method = "REML")
 summary(yard_global_GAM_nb_filtered)
+
 
 # Visualize
 draw(yard_global_GAM_nb_filtered)
@@ -99,7 +125,7 @@ smooth_plot_df <- function(model, var, data, n = 200) {
   # mean and sd recreate scaled version of variable
   
   # hold other predictors at mean (0 on scaled scale) to isolate effect of variable
-  for (v in c("area", "tree", "shrub", "mean_dbh")) {
+  for (v in c("area", "tree", "shrub", "mean_dbh", "proportion_native")) {
     sname <- paste0(v, "_scale")
     if (!sname %in% names(newdat)) { # prevent overwriting
       newdat[[sname]] <- 0
@@ -147,9 +173,10 @@ get_sig <- function(var, season, pvals) {
 }
 
 # Create list of variables and x-axis labels
-vars <- c("area", "tree", "shrub", "mean_dbh")
+vars <- c("area", "tree", "shrub", "mean_dbh", "proportion_native")
 xlabels <- c("Area (m²)", "Number of trees",
-             "Number of shrubs", "Mean DBH (cm)")
+             "Number of shrubs", "Mean DBH (cm)",
+             "Proportion of native plants (individuals)")
 season_cols <- c(
   migration = "#8A99FF",
   breeding = "#FF4A79")

@@ -101,15 +101,15 @@ big_GAM_df <- landscape_characteristics %>%
 # --- 2.1 YARD HABITAT FEATURE GAMM --- #
 
 yard_global_GAM_nb <- gam(richness ~ season + 
-                         s(area_scale, by = season, k = 5) + 
-                         s(tree_scale, by = season, k = 5) + 
-                         s(shrub_scale, by = season, k = 5) + 
-                         s(proportion)
-                         s(mean_dbh_scale, by = season, k = 5) +
-                         s(Yard.Code, bs="re"),
-                       data = big_GAM_df, 
-                       family = nb(),
-                       method = "REML")
+                            s(area_scale, by = season, k = 5) + 
+                            s(tree_scale, by = season, k = 5) + 
+                            s(shrub_scale, by = season, k = 5) +
+                            s(mean_dbh_scale, by = season, k = 5) +
+                            s(proportion_native_scale, by = season, k = 5) +  
+                            s(Yard.Code, bs="re"),
+                          data = yard_GAM_df, 
+                          family = nb(),
+                          method = "REML")
 summary(yard_global_GAM_nb)
 
 
@@ -154,9 +154,9 @@ testZeroInflation(sim_landscape_GAM) # test for zero inflation
 # extract the observations actually used by the model
 model_data_landscape <- model.frame(landscape_GAM) 
 # residuals against fitted values
-plotResiduals(sim_landscape_GAM, form = fitted(landscape_GAM)) # SIGNIFICANT PROBLEM AT 100 BUT NOT 400
+plotResiduals(sim_landscape_GAM, form = fitted(landscape_GAM)) # SIGNIFICANT PROBLEM AT 100
 # residuals against habitat variables
-plotResiduals(sim_landscape_GAM, form = model_data_landscape$high_canopy_400m_scale)
+plotResiduals(sim_landscape_GAM, form = model_data_landscape$high_canopy_100m_scale)
 # residuals by season
 plotResiduals(sim_landscape_GAM, form = model_data_landscape$season)
 
@@ -168,7 +168,6 @@ sim_landscape_grouped <- recalculateResiduals( # calculate residuals grouped by 
   sim_landscape_GAM,
   group = model_data_landscape$Yard.Code)
 plot(sim_landscape_grouped) # visualize grouped residuals
-# SIGNIFICANT PROBLEM HERE FOR 400 m --> likely due to yard overlap at this scale
 
 
 
@@ -179,8 +178,9 @@ global_GAM <- gam(richness ~ season +
                       s(area_scale, by = season, k = 5) + 
                       s(tree_scale, by = season, k = 5) + 
                       s(shrub_scale, by = season, k = 5) + 
-                      s(mean_dbh_scale, by = season, k = 5) + 
-                      s(high_canopy_400m_scale, by = season, k = 5) +
+                      s(mean_dbh_scale, by = season, k = 5) +
+                      s(proportion_native_scale, by = season, k = 5) +
+                      s(high_canopy_100m_scale, by = season, k = 5) +
                       s(Yard.Code, bs="re"),
                     data = big_GAM_df, 
                     family = nb(),
@@ -195,7 +195,6 @@ sim_global_GAM <- simulateResiduals(
   fittedModel = global_GAM,
   n = 1000)
 plot(sim_global_GAM) # plot diagnostic results
-# SIGNIFICANT ISSUE (only when 400m, not 100 m)
 
 # 2.32 Run statistical diagnostic tests
 par(mfrow = c(2,2))
@@ -208,14 +207,14 @@ testZeroInflation(sim_global_GAM) # test for zero inflation
 # extract the observations actually used by the model
 model_data_global <- model.frame(global_GAM) 
 # residuals against fitted values
-plotResiduals(sim_global_GAM, form = fitted(global_GAM)) # SIGNIFICANT ISSUE
+plotResiduals(sim_global_GAM, form = fitted(global_GAM))
 # residuals against habitat variables
 par(mfrow = c(3,2))
 plotResiduals(sim_global_GAM, form = model_data_global$area_scale) # ns
 plotResiduals(sim_global_GAM, form = model_data_global$tree_scale) # ns
-plotResiduals(sim_global_GAM, form = model_data_global$shrub_scale) # SIGNIFICANT ISSUE
-plotResiduals(sim_global_GAM, form = model_data_global$mean_dbh_scale) #SIGNIFICANT ISSUE
-plotResiduals(sim_global_GAM, form = model_data_global$high_canopy_400m_scale) #ns
+plotResiduals(sim_global_GAM, form = model_data_global$shrub_scale) # ns
+plotResiduals(sim_global_GAM, form = model_data_global$mean_dbh_scale) # ns
+plotResiduals(sim_global_GAM, form = model_data_global$high_canopy_100m_scale) # ns
 # residuals by season
 plotResiduals(sim_global_GAM, form = model_data_global$season)
 
@@ -227,7 +226,6 @@ sim_global_grouped <- recalculateResiduals( # calculate residuals grouped by yar
   sim_global_GAM,
   group = model_data_global$Yard.Code)
 plot(sim_global_grouped) # visualize grouped residuals
-# SIGNIFICANT ISSUE
 
 
 
