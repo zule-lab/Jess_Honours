@@ -4,7 +4,7 @@
 # ============================================================================ # 
 
 # DESCRIPTION: 
-# Removing outlier DBH value and seeing how the relationship changes in GAMs
+# Removing outlier DBH value and seeing how the relationship changes in GAMMs
 
 # PACKAGES USED:
 library(readr)
@@ -95,7 +95,7 @@ gam.check(yard_global_GAM_nb_filtered)
 
 
 # ============================================================================ # 
-# 3. FIGURE S3
+# 3. FIGURE S2
 # ============================================================================ # 
 
 # --- 3.1 CREATE DATAFRAME TO PREDICT FROM --- #
@@ -396,7 +396,7 @@ gam_dbh_plot
 # --- 3.3 EXPORTING MEAN DBH PLOT --- #
 # tiff
 ggsave(
-  "FigS3.tiff",
+  "FigS2.tiff",
   plot = gam_dbh_plot,
   width = 84,
   height = 84,
@@ -407,7 +407,7 @@ ggsave(
 
 # png
 ggsave(
-  filename = "FigS3.png",
+  filename = "FigS2.png",
   plot = gam_dbh_plot,
   path = "4 - Outputs",
   width = 84,

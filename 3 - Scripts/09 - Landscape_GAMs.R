@@ -362,7 +362,7 @@ bre_AICc <- compare_GAMMs(bre_models)
 
 
 # ============================================================================ # 
-# 5. FIGURE S2
+# 5. VISUALIZATION
 # ============================================================================ # 
 
 # --- 5.1 COMBINE INTO 1 ∆AIC DATA FRAME --- #
@@ -387,8 +387,8 @@ season_cols <- c(
   migration = "#8A99FF",
   breeding = "#FF4A79")
 
-# Plot figure S2
-FigS2 <- ggplot(deltaAIC_long, aes(x = scale, y = delta_AICc,
+# Plot
+Fig <- ggplot(deltaAIC_long, aes(x = scale, y = delta_AICc,
                           group = season, color = season)) +
   geom_line(linewidth = 1) +
   geom_point(size = 2) +
@@ -407,32 +407,5 @@ FigS2 <- ggplot(deltaAIC_long, aes(x = scale, y = delta_AICc,
     axis.text = element_text(size = 12),
     legend.position = "bottom"
   )
-FigS2
-
-# --- 5.3 EXPORT FIGURE S2 --- #
-# tiff
-ggsave(
-  "FigS2.tiff",
-  plot = FigS2,
-  path = "4 - Outputs",
-  width = 84,
-  height = 90,
-  units = "mm",
-  dpi = 600,
-  compression = "lzw"
-)
-
-# png
-ggsave(
-  filename = "FigS2.png",
-  plot = FigS2,
-  path = "4 - Outputs",
-  width = 84,
-  height = 90,
-  units = "mm",
-  dpi = 600
-)
-
-
-
+Fig
 
